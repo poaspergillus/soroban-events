@@ -21,30 +21,36 @@ export class FileCheckpointStore {
 
     const file = this.#fileFor(key);
 
+    let text;
     try {
-      const text = await fs.readFile(file, 'utf8');
-      const data = JSON.parse(text);
-
-      validateStoredCheckpoint(data);
-
-      return data.ledger;
+      text = await fs.readFile(file, 'utf8');
     } catch (error) {
       if (error?.code === 'ENOENT') {
         return null;
       }
-
-      if (error instanceof CheckpointError) {
-        throw error;
-      }
-
-      if (error instanceof SyntaxError) {
-        throw new CheckpointError(
-          `invalid checkpoint file for key: ${key}`
-        );
-      }
-
       throw error;
     }
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (error) {
+      throw new CheckpointError(
+        `invalid checkpoint file for key: ${key} (${file}): invalid JSON`,
+        { cause: error }
+      );
+    }
+
+    try {
+      validateStoredCheckpoint(data, key);
+    } catch (error) {
+      throw new CheckpointError(
+        `invalid checkpoint file format: ${file}: ${error.message}`,
+        { cause: error }
+      );
+    }
+
+    return data.ledger;
   }
 
   async save(key, ledger) {
@@ -147,17 +153,19 @@ function validateLedger(ledger) {
   }
 }
 
-function validateStoredCheckpoint(data) {
-  if (
-    !data ||
-    data.version !== 1 ||
-    typeof data.key !== 'string'
-  ) {
-    throw new CheckpointError(
-      'invalid checkpoint file format'
-    );
+function validateStoredCheckpoint(data, key) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new TypeError('checkpoint must be a JSON object');
+  }
+
+  if (data.version !== 1) {
+    throw new TypeError('checkpoint version must be 1');
   }
 
   validateKey(data.key);
+  if (data.key !== key) {
+    throw new TypeError('checkpoint key does not match the requested key');
+  }
+
   validateLedger(data.ledger);
 }

@@ -1,8 +1,8 @@
 const INTEGER_MIN = 1;
 
 export class CheckpointError extends Error {
-  constructor(message) {
-    super(message);
+  constructor(message, options = undefined) {
+    super(message, options);
     this.name = 'CheckpointError';
   }
 }

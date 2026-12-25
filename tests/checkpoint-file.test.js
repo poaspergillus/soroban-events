@@ -289,3 +289,89 @@ test('file checkpoint can explicitly rewind', async () => {
     }
   );
 });
+
+const corruptCheckpointCases = [
+  ['malformed JSON', '{"ledger":', /invalid JSON/, SyntaxError],
+  ['non-object', 'null', /invalid checkpoint file format.*object/, TypeError],
+  ['array', '[]', /invalid checkpoint file format.*object/, TypeError],
+  [
+    'wrong version', JSON.stringify({ version: 2, key: 'worker/a', ledger: 7 }),
+    /invalid checkpoint file format.*version/, TypeError
+  ],
+  [
+    'missing key', JSON.stringify({ version: 1, ledger: 7 }),
+    /invalid checkpoint file format.*key/, TypeError
+  ],
+  [
+    'empty key', JSON.stringify({ version: 1, key: '', ledger: 7 }),
+    /invalid checkpoint file format.*key/, TypeError
+  ],
+  [
+    'missing ledger', JSON.stringify({ version: 1, key: 'worker/a' }),
+    /invalid checkpoint file format.*ledger/, TypeError
+  ],
+  [
+    'invalid ledger', JSON.stringify({ version: 1, key: 'worker/a', ledger: 0 }),
+    /invalid checkpoint file format.*ledger/, TypeError
+  ],
+  [
+    'string ledger', JSON.stringify({ version: 1, key: 'worker/a', ledger: '7' }),
+    /invalid checkpoint file format.*ledger/, TypeError
+  ],
+  [
+    'mismatched key', JSON.stringify({ version: 1, key: 'synthetic-other-consumer', ledger: 7 }),
+    /invalid checkpoint file format.*key.*match/, TypeError
+  ]
+];
+
+for (const [label, contents, expectedMessage, Cause] of corruptCheckpointCases) {
+  test(`corrupt checkpoint reports path and cause: ${label}`, async () => {
+    const directory = await tempDirectory();
+    const key = 'worker/a';
+    const file = path.join(directory, `${encodeURIComponent(key)}.json`);
+    try {
+      await writeFile(file, contents, 'utf8');
+      const store = new FileCheckpointStore(directory);
+      await assert.rejects(() => store.load(key), error => {
+        assert.ok(error instanceof CheckpointError);
+        assert.ok(error.message.includes(file));
+        assert.match(error.message, expectedMessage);
+        assert.ok(error.cause instanceof Cause);
+        assert.doesNotMatch(error.message, /synthetic-other-consumer/);
+        return true;
+      });
+      assert.equal(await readFile(file, 'utf8'), contents);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+}
+
+test('load preserves missing file, valid data, and caller error behavior', async () => {
+  const directory = await tempDirectory();
+  try {
+    const store = new FileCheckpointStore(directory);
+    assert.equal(await store.load('missing'), null);
+    await writeFile(
+      path.join(directory, 'worker.json'),
+      JSON.stringify({ version: 1, key: 'worker', ledger: 7, extra: true })
+    );
+    assert.equal(await store.load('worker'), 7);
+    await assert.rejects(() => store.load(''), TypeError);
+    await assert.rejects(() => store.load(42), TypeError);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('CheckpointError preserves ordinary errors and supports an optional cause', () => {
+  const legacy = new CheckpointError('legacy');
+  assert.equal(legacy.name, 'CheckpointError');
+  assert.equal(legacy.message, 'legacy');
+  assert.equal(Object.hasOwn(legacy, 'cause'), false);
+
+  const cause = new TypeError('synthetic cause');
+  const error = new CheckpointError('wrapped', { cause });
+  assert.equal(error.cause, cause);
+  assert.equal(error instanceof Error, true);
+});

@@ -11,8 +11,9 @@ All notable changes to `soroban-events` are documented here.
 - README examples: filter uses `topic`, store uses `list()`, exports `await`, query destructures result.
 - `stream()`/`consume()` no longer busy-loop over empty ledgers: a fully scanned window advances the cursor and checkpoint past empty ledgers, polling sleeps between checks, and sleep now honours the abort signal promptly (#22).
 
-### Fixed
-
+- File checkpoint loads report the resolved path and cause for corrupt JSON or
+  invalid fields, and reject checkpoints whose stored key does not match the
+  requested key.
 - `getLedgerHistory` sent its page size as a top-level `limit`, which
   the RPC ignores for `getLedgers` (verified live: the default page
   size applied). It now sends `pagination: { limit, cursor }`.
