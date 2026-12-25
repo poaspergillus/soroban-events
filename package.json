@@ -49,5 +49,14 @@
   "bin": {
     "soroban-events": "./src/cli.js"
   },
-  "types": "./src/index.d.ts"
+  "types": "./src/index.d.ts",
+  "author": "Pol Asper (https://github.com/poaspergillus)",
+  "homepage": "https://github.com/poaspergillus/soroban-events#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/poaspergillus/soroban-events.git"
+  },
+  "bugs": {
+    "url": "https://github.com/poaspergillus/soroban-events/issues"
+  }
 }

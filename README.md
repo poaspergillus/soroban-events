@@ -1,4 +1,10 @@
 # soroban-events
+
+[![CI](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml/badge.svg)](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/soroban-events.svg)](https://www.npmjs.com/package/soroban-events)
+[![npm downloads](https://img.shields.io/npm/dm/soroban-events.svg)](https://www.npmjs.com/package/soroban-events)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Resilient, windowed event streaming and XDR decoding for Soroban RPC.
 
 `soroban-events` provides production-oriented primitives for retrieving, decoding, processing, storing, replaying, and exporting Soroban contract events.
@@ -560,6 +566,19 @@ Before upgrading, review:
 - Node.js 22.12.0 or newer requirement.
 
 The v3.0.0 release is available on npm.
+
+## Roadmap
+
+Planned for v3.1.0 and beyond — see the
+[issue tracker](https://github.com/poaspergillus/soroban-events/issues)
+for scoped, labelled tasks:
+
+- SEP-50 v0.2.0 `metadata` / `batch_metadata` event decoding audit and tests
+- `examples/` folder: basic streamer, checkpoint resume, CLI walkthrough
+- Troubleshooting guide for common Soroban RPC errors
+- Decoder fuzz/property tests for malformed XDR
+- Storage adapter and metrics export examples
+- Benchmarks for large event ranges
 
 ## Contributing
 
