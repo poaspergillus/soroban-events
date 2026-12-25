@@ -75,3 +75,19 @@ test('reorg invalidation deletes beyond 1000 events (#25)', async () => {
   assert.equal(result.deletedEvents, 1500);
   assert.equal(await store.count(), 0);
 });
+
+import { decodeEvent, SqliteEventStore } from '../src/index.js';
+test('decodeEvent null-safe; store ordering parity', async () => {
+  assert.equal(decodeEvent(null), null);
+  assert.equal(decodeEvent(undefined), null);
+  const mem = new MemoryEventStore();
+  const sql = new SqliteEventStore(':memory:');
+  const evts = [
+    { id:'b', ledger:1, type:'contract', contractId:'C', topics:[], value:null },
+    { id:'a', ledger:1, type:'contract', contractId:'C', topics:[], value:null, transactionIndex:0, operationIndex:0 }
+  ];
+  for (const e of evts) { await mem.put(e); await sql.put(e); }
+  assert.deepEqual((await mem.list()).map(e=>e.id), ['a','b']);
+  assert.deepEqual((await sql.list()).map(e=>e.id), ['a','b']);
+  sql.close();
+});

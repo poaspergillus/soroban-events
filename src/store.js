@@ -236,7 +236,9 @@ export class SqliteEventStore {
           AND ledger <= ?
         ORDER BY
           ledger ASC,
+          transaction_index IS NULL ASC,
           transaction_index ASC,
+          operation_index IS NULL ASC,
           operation_index ASC,
           id ASC
         LIMIT ?
