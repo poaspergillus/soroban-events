@@ -6,6 +6,10 @@ All notable changes to `soroban-events` are documented here.
 
 ### Fixed
 
+- README examples: event filter uses `topic` (not `type: "transfer"`), store example uses `list()` (no `query()` method exists), export examples `await` the async `exportEvents`, query example destructures `{ events, total, hasMore }`, pipeline wording matches the API.
+
+### Fixed
+
 - `getLedgerHistory` sent its page size as a top-level `limit`, which
   the RPC ignores for `getLedgers` (verified live: the default page
   size applied). It now sends `pagination: { limit, cursor }`.
