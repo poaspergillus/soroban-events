@@ -6,8 +6,22 @@ import { Metrics } from './metrics.js';
 export const MAX_SAFE_LEDGER_SPAN = 9500;
 export const DEFAULT_PAGE_SIZE = 1000;
 
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+function sleep(ms, signal) {
+  return new Promise(resolve => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    function onAbort() {
+      clearTimeout(timer);
+      resolve();
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 function classifyError(error) {
@@ -1086,12 +1100,25 @@ export class SorobanEventStreamer {
       }
 
       if (
+        !signal?.aborted &&
+        cursorLedger <= latest &&
+        cursorBeforeFetch <= latest
+      ) {
+        // Window fully scanned; remaining ledgers are empty.
+        cursorLedger = latest + 1;
+        if (checkpoint) {
+          await checkpoint.save(cursorLedger, checkpointKey);
+          this.metrics.counter('checkpoint_saves');
+        }
+      }
+
+      if (
         cursorLedger === cursorBeforeFetch ||
         cursorLedger > latest
       ) {
         if (signal?.aborted) return processed;
 
-        await sleep(pollInterval);
+        await sleep(pollInterval, signal);
       }
     }
 
@@ -1186,10 +1213,25 @@ export class SorobanEventStreamer {
             ledger + 1
           );
         }
+
+        /*
+         * The whole window [cursor, latest] was scanned. Any
+         * ledgers after the last event (or all of them, when the
+         * window is empty) contain no matching events, so advance
+         * past them. Without this, an empty window refetches the
+         * same range in a tight loop that starves timers/abort
+         * and the checkpoint never moves.
+         */
+        if (!signal?.aborted && cursorLedger <= latest) {
+          cursorLedger = latest + 1;
+          if (checkpoint) {
+            await checkpoint.save(cursorLedger, checkpointKey);
+          }
+        }
       }
 
       if (cursorLedger > latest) {
-        await sleep(pollInterval);
+        await sleep(pollInterval, signal);
       }
     }
   }

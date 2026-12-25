@@ -120,7 +120,9 @@ test('consume sleeps when no events advance the cursor', async () => {
     });
 
     assert.equal(processed, 0);
-    assert.equal(eventCalls, 3);
+    // Empty window is scanned once; cursor advances past latest
+    // and later polls only check for a newer ledger (issue #22).
+    assert.equal(eventCalls, 1);
     assert.equal(sleeps, 2);
     assert.equal(latestCalls, 3);
   } finally {

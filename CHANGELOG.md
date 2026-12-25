@@ -6,6 +6,10 @@ All notable changes to `soroban-events` are documented here.
 
 ### Fixed
 
+- `stream()`/`consume()` no longer busy-loop over empty ledgers: a fully scanned window advances the cursor and checkpoint past empty ledgers, polling sleeps between checks, and sleep now honours the abort signal promptly (#22).
+
+### Fixed
+
 - `getLedgerHistory` sent its page size as a top-level `limit`, which
   the RPC ignores for `getLedgers` (verified live: the default page
   size applied). It now sends `pagination: { limit, cursor }`.
