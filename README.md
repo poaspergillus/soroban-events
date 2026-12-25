@@ -266,7 +266,7 @@ import { createEventFilter } from "soroban-events";
 
 const filter = createEventFilter({
   contractId: "C...",
-  type: "transfer"
+  topic: "transfer"
 });
 
 const matching = events.filter(filter);
@@ -290,7 +290,7 @@ import { createEventQuery } from "soroban-events";
 
 const query = createEventQuery(store);
 
-const results = await query({
+const { events: results, total, hasMore } = await query({
   contractId: "C...",
   startLedger: 1000000,
   endLedger: 1010000,
@@ -313,7 +313,7 @@ const store = new MemoryEventStore();
 
 await store.put(event);
 
-const events = await store.query({
+const events = await store.list({
   startLedger: 1000000,
   endLedger: 1010000
 });
@@ -333,13 +333,13 @@ SQLite uses Node's built-in SQLite support and therefore requires a supported No
 
 ## Event pipelines
 
-Pipelines can filter, transform, observe, batch, and handle event-processing failures.
+Pipelines can filter, transform, observe, process batches, and handle event-processing failures.
 
 ```js
 import { EventPipeline } from "soroban-events";
 
 const pipeline = new EventPipeline()
-  .filter((event) => event.type === "transfer")
+  .filter((event) => event.topics?.[0] === "transfer")
   .map((event) => ({
     ...event,
     processed: true
@@ -436,7 +436,7 @@ JSONL:
 ```js
 import { exportEvents } from "soroban-events";
 
-const jsonl = exportEvents(events, {
+const jsonl = await exportEvents(events, {
   format: "jsonl"
 });
 ```
@@ -444,7 +444,7 @@ const jsonl = exportEvents(events, {
 CSV:
 
 ```js
-const csv = exportEvents(events, {
+const csv = await exportEvents(events, {
   format: "csv"
 });
 ```
