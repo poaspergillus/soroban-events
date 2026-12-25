@@ -9,6 +9,11 @@ All notable changes to `soroban-events` are documented here.
 - File checkpoint loads report the resolved path and cause for corrupt JSON or
   invalid fields, and reject checkpoints whose stored key does not match the
   requested key.
+- `getLedgerHistory` sent its page size as a top-level `limit`, which
+  the RPC ignores for `getLedgers` (verified live: the default page
+  size applied). It now sends `pagination: { limit, cursor }`.
+- README no longer claims v3.1.0 is on npm before it is published;
+  example and code-of-conduct wording corrected.
 
 ## [3.1.0] - 2026-12-25
 

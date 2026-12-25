@@ -69,7 +69,7 @@ test('getLedgerHistory retrieves and verifies consecutive ledgers', async () => 
   assert.deepEqual(calls, [
     {
       startLedger: 100,
-      limit: 1000
+      pagination: { limit: 1000 }
     }
   ]);
 });
@@ -83,7 +83,7 @@ test('getLedgerHistory follows RPC pagination', async () => {
     if (calls === 1) {
       assert.deepEqual(request, {
         startLedger: 100,
-        limit: 2
+        pagination: { limit: 2 }
       });
 
       return {
@@ -104,8 +104,8 @@ test('getLedgerHistory follows RPC pagination', async () => {
     }
 
     assert.deepEqual(request, {
-      limit: 2,
       pagination: {
+        limit: 2,
         cursor: 'next'
       }
     });

@@ -301,13 +301,16 @@ export class SorobanEventStreamer {
     let pageCount = 0;
 
     while (!signal?.aborted) {
+      // getLedgers passes the request through to the RPC unchanged,
+      // which expects the page size inside `pagination`; a top-level
+      // `limit` is ignored (verified live: default page size applies).
       const request = {
         startLedger: expectedStart,
-        limit
+        pagination: { limit }
       };
 
       if (cursor != null) {
-        request.pagination = { cursor };
+        request.pagination = { limit, cursor };
         delete request.startLedger;
       }
 

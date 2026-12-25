@@ -21,9 +21,9 @@ level.
 
 ## Enforcement
 
-Report unacceptable behaviour privately to the maintainer through
-[GitHub private vulnerability reporting](https://github.com/poaspergillus/soroban-events/security/advisories/new)
-or by contacting [@poaspergillus](https://github.com/poaspergillus).
+Report unacceptable behaviour privately to the maintainer,
+[@poaspergillus](https://github.com/poaspergillus), through GitHub.
+(Security vulnerabilities are different: see `SECURITY.md`.)
 Reports will be reviewed promptly and kept confidential. The maintainer
 may edit or remove comments, close issues or pull requests, or block
 contributors who do not follow this code.
