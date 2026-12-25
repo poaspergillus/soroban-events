@@ -151,10 +151,13 @@ export class EventHandoff {
     }
 
     if (this.#checkpoint) {
-      await this.#checkpoint.save(
-        this.#checkpointKey,
-        ledger
-      );
+      // CheckpointManager.save(ledger, key); raw store
+      // save(key, ledger). Detect by resumeFrom().
+      if (typeof this.#checkpoint.resumeFrom === 'function') {
+        await this.#checkpoint.save(ledger, this.#checkpointKey);
+      } else {
+        await this.#checkpoint.save(this.#checkpointKey, ledger);
+      }
     }
 
     if (
