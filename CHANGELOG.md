@@ -6,6 +6,9 @@ All notable changes to `soroban-events` are documented here.
 
 ### Added
 
+- `examples/` folder: basic streamer, checkpoint-resume consumer and CLI
+  walkthrough, with deterministic smoke tests (imports resolve, syntax
+  checks, documented in `examples/README.md`).
 - README badges (CI, npm version/downloads, license) and a v3.1.0 roadmap.
 - `SECURITY.md` and `CODE_OF_CONDUCT.md`.
 - `repository`, `homepage`, `bugs` and `author` metadata in `package.json`,
@@ -16,6 +19,12 @@ All notable changes to `soroban-events` are documented here.
 - README backfill example imported a non-existent `backfill` export; it now
   uses `BackfillEngine`. A regression test asserts every README import from
   `soroban-events` resolves to a real export.
+- Event pagination sent `limit`/`cursor` in a nested `pagination` object,
+  which the Stellar SDK silently ignores, so page 2+ requests failed against
+  live RPC with `startLedger must be positive`. They are now sent as the
+  top-level fields the SDK expects.
+- Bumped `@stellar/stellar-sdk` to `^17.5.0`; the previous `^17.1.0` could
+  not decode protocol 30 ledger headers from current testnet.
 
 ## [3.0.0] - 2026-09-19
 

@@ -55,7 +55,7 @@ test('unlimited window retrieval follows pagination past 10000 events', async ()
     getEvents: async request => {
       calls++;
 
-      const cursor = request.pagination?.cursor ?? null;
+      const cursor = request.cursor ?? null;
 
       if (cursor === null) {
         assert.equal(request.startLedger, 100);
@@ -193,8 +193,8 @@ test('pagination follows cursor', async () => {
   assert.equal(calls.length, 2);
   assert.equal(calls[0].startLedger, 10);
   assert.equal(calls[0].endLedger, 21);
-  assert.equal(calls[0].pagination.cursor, undefined);
-  assert.equal(calls[1].pagination.cursor, 'CURSOR-1');
+  assert.equal(calls[0].cursor, undefined);
+  assert.equal(calls[1].cursor, 'CURSOR-1');
   assert.equal(calls[1].startLedger, undefined);
   assert.equal(calls[1].endLedger, undefined);
 });

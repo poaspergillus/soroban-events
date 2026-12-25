@@ -551,18 +551,16 @@ export class SorobanEventStreamer {
               limit - rawEvents.length
             );
 
-      const pagination = {
+      // The Stellar SDK takes limit/cursor as top-level request fields;
+      // a nested pagination object is silently ignored by it.
+      const params = {
+        filters,
         limit: remaining
       };
 
       if (cursor) {
-        pagination.cursor = cursor;
+        params.cursor = cursor;
       }
-
-      const params = {
-        filters,
-        pagination
-      };
 
       if (!cursor) {
         params.startLedger = startLedger;
@@ -610,18 +608,14 @@ export class SorobanEventStreamer {
         throw new DOMException("Operation aborted", "AbortError");
       }
 
-      const pagination = {
+      const params = {
+        filters,
         limit: this.pageSize
       };
 
       if (cursor) {
-        pagination.cursor = cursor;
+        params.cursor = cursor;
       }
-
-      const params = {
-        filters,
-        pagination
-      };
 
       if (!cursor) {
         params.startLedger = startLedger;
