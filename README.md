@@ -258,6 +258,10 @@ const resumeLedger = await checkpoints.resumeFrom(
 ```
 
 File checkpoints use atomic replacement so a partially written checkpoint does not replace the last valid checkpoint.
+Loading malformed or mismatched checkpoints throws `CheckpointError` with the
+resolved file path, the failed field or JSON diagnosis, and the original error
+as `cause`. A missing checkpoint still returns `null`. Corrupt files are not
+automatically repaired.
 
 ## Event filtering
 

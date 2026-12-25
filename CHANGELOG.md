@@ -4,6 +4,12 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- File checkpoint loads report the resolved path and cause for corrupt JSON or
+  invalid fields, and reject checkpoints whose stored key does not match the
+  requested key.
+
 ## [3.1.0] - 2026-12-25
 
 ### Added
