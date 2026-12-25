@@ -94,6 +94,9 @@ The runtime requirement follows the current Stellar SDK dependency requirements.
 npm install soroban-events
 ```
 
+Runnable end-to-end examples live in [`examples/`](examples/README.md):
+a basic streamer, a checkpoint-resume consumer, and a CLI walkthrough.
+
 ## Basic usage
 
 ```js
@@ -576,7 +579,6 @@ Planned for v3.1.0 and beyond — see the
 for scoped, labelled tasks:
 
 - SEP-50 v0.2.0 `metadata` / `batch_metadata` event decoding audit and tests
-- `examples/` folder: basic streamer, checkpoint resume, CLI walkthrough
 - Troubleshooting guide for common Soroban RPC errors
 - Decoder fuzz/property tests for malformed XDR
 - Storage adapter and metrics export examples

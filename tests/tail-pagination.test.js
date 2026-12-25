@@ -15,7 +15,7 @@ test("tail paginates backward until it has enough newest events", async () => {
   streamer.server.getEvents = async params => {
     calls.push(params);
 
-    if (!params.pagination.cursor) {
+    if (!params.cursor) {
       return {
         events: [
           { id: "e1", ledger: 50 },
@@ -41,6 +41,6 @@ test("tail paginates backward until it has enough newest events", async () => {
   );
 
   assert.equal(calls.length, 2);
-  assert.equal(calls[0].pagination.limit, 2);
-  assert.equal(calls[1].pagination.cursor, "next");
+  assert.equal(calls[0].limit, 2);
+  assert.equal(calls[1].cursor, "next");
 });
