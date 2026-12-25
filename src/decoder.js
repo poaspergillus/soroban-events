@@ -115,14 +115,18 @@ function normalizeContractId(value) {
   if (value == null || typeof value === 'string') return value;
 
   if (typeof value.toString === 'function') {
-    const text = value.toString();
+    try {
+      const text = value.toString();
 
-    if (
-      text &&
-      text !== '[object Object]' &&
-      !/^\[object Object\]$/.test(text)
-    ) {
-      return text;
+      if (
+        text &&
+        text !== '[object Object]' &&
+        !/^\[object Object\]$/.test(text)
+      ) {
+        return text;
+      }
+    } catch {
+      return value;
     }
   }
 
