@@ -174,7 +174,10 @@ export declare function decodeEvent(
   options?: { maxDepth?: number }
 ): Event;
 
-export declare class CheckpointError extends Error {}
+export declare class CheckpointError extends Error {
+  constructor(message?: string, options?: { cause?: unknown });
+  cause?: unknown;
+}
 
 export interface CheckpointStore {
   load(key: string): Promise<number | null>;
