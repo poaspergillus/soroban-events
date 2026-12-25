@@ -152,9 +152,11 @@ const events = await streamer.getEventsWindowed({
 ## Backfill
 
 ```js
-import { backfill } from "soroban-events";
+import { BackfillEngine } from "soroban-events";
 
-await backfill(streamer, {
+const backfill = new BackfillEngine(streamer);
+
+await backfill.run({
   startLedger: 1000000,
   endLedger: 1100000,
   onEvent: async (event) => {

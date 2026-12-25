@@ -11,6 +11,12 @@ All notable changes to `soroban-events` are documented here.
 - `repository`, `homepage`, `bugs` and `author` metadata in `package.json`,
   so npm links back to the GitHub repository and issue tracker.
 
+### Fixed
+
+- README backfill example imported a non-existent `backfill` export; it now
+  uses `BackfillEngine`. A regression test asserts every README import from
+  `soroban-events` resolves to a real export.
+
 ## [3.0.0] - 2026-09-19
 
 ### Added
