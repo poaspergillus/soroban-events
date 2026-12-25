@@ -4,12 +4,14 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-25
+
 ### Added
 
 - `examples/` folder: basic streamer, checkpoint-resume consumer and CLI
   walkthrough, with deterministic smoke tests (imports resolve, syntax
   checks, documented in `examples/README.md`).
-- README badges (CI, npm version/downloads, license) and a v3.1.0 roadmap.
+- README badges (CI, npm version/downloads, license) and a roadmap.
 - `SECURITY.md` and `CODE_OF_CONDUCT.md`.
 - `repository`, `homepage`, `bugs` and `author` metadata in `package.json`,
   so npm links back to the GitHub repository and issue tracker.

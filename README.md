@@ -570,11 +570,11 @@ Before upgrading, review:
 - TypeScript declarations;
 - Node.js 22.12.0 or newer requirement.
 
-The v3.0.0 release is available on npm.
+The v3.1.0 release is available on npm.
 
 ## Roadmap
 
-Planned for v3.1.0 and beyond — see the
+Planned beyond v3.1.0 — see the
 [issue tracker](https://github.com/poaspergillus/soroban-events/issues)
 for scoped, labelled tasks:
 
