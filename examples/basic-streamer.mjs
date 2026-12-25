@@ -8,7 +8,8 @@
 //
 // Optional environment variables:
 //   RPC_URL       Soroban RPC endpoint (default: Stellar testnet)
-//   START_LEDGER  First ledger to stream from (default: latest - 100)
+//   START_LEDGER  Start of the initial windowed fetch (default: latest - 100);
+//               live streaming always starts at the latest ledger
 
 import { SorobanEventStreamer } from "soroban-events";
 
