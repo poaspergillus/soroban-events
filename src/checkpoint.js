@@ -165,3 +165,20 @@ function validateLedger(ledger) {
     );
   }
 }
+
+export function normalizeCheckpoint(value) {
+  if (value == null) return null;
+  if (
+    typeof value.resumeFrom === 'function' &&
+    typeof value.rewind === 'function' &&
+    typeof value.save === 'function'
+  ) {
+    return value; // CheckpointManager-shaped
+  }
+  if (isCheckpointStore(value)) {
+    return new CheckpointManager(value);
+  }
+  throw new TypeError(
+    'checkpoint must be a CheckpointManager or a checkpoint store implementing load(), save(), and clear()'
+  );
+}

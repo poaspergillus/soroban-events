@@ -123,7 +123,8 @@ export class ReorgMonitor {
         signal
       });
 
-    if (!history.ledgers.length) {
+    const ledgers = Array.isArray(history) ? history : history?.ledgers ?? [];
+    if (!ledgers.length) {
       return {
         reorg: false,
         reason: 'no-history',
@@ -132,7 +133,7 @@ export class ReorgMonitor {
     }
 
     const actual =
-      history.ledgers.find(
+      ledgers.find(
         ledger =>
           ledger.sequence === expected.sequence
       );

@@ -26,6 +26,8 @@ import {
   createMetrics
 } from './metrics.js';
 
+import { normalizeCheckpoint } from './checkpoint.js';
+
 export class EventEngineError extends Error {
   constructor(message, options = {}) {
     super(message);
@@ -88,7 +90,7 @@ export class EventEngine {
   ) {
     assertStreamer(streamer);
 
-    const {
+    let {
       checkpoint = null,
       checkpointKey = 'default',
       store = null,
@@ -103,6 +105,7 @@ export class EventEngine {
       metrics = null
     } = options;
 
+    const normalizedCheckpoint = normalizeCheckpoint(checkpoint); checkpoint = normalizedCheckpoint;
     this.#streamer = streamer;
     this.#checkpoint = checkpoint;
     this.#checkpointKey =

@@ -1,5 +1,6 @@
 import { BackfillEngine } from './backfill.js';
 import { EventHandoff } from './handoff.js';
+import { normalizeCheckpoint } from './checkpoint.js';
 
 export class LiveBackfillError extends Error {
   constructor(message, options = {}) {
@@ -76,6 +77,7 @@ export class LiveBackfillEngine {
       );
     }
 
+    const normalizedCheckpoint = normalizeCheckpoint(checkpoint); checkpoint = normalizedCheckpoint;
     this.#streamer = streamer;
     this.#backfill =
       backfill ?? new BackfillEngine(streamer);

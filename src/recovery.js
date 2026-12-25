@@ -192,6 +192,10 @@ export class ReorgRecovery {
       invalidateStoredEvents &&
       this.#store != null
     ) {
+      // Delete in batches: store.list() may cap results
+      // (SQLite defaults to 1000), so repeat until empty.
+      const seenIds = new Set();
+      for (;;) {
       let events;
 
       try {
@@ -199,7 +203,8 @@ export class ReorgRecovery {
           startLedger:
             plan.invalidateFrom,
           endLedger:
-            plan.invalidateThrough
+            plan.invalidateThrough,
+          limit: 1000
         });
       } catch (error) {
         throw new ReorgError(
@@ -207,6 +212,11 @@ export class ReorgRecovery {
           { cause: error }
         );
       }
+
+      const fresh = events.filter(e => !seenIds.has(e.id));
+      if (!fresh.length) break;
+      fresh.forEach(e => seenIds.add(e.id));
+      events = fresh;
 
       for (const event of events) {
         try {
@@ -221,6 +231,7 @@ export class ReorgRecovery {
             { cause: error }
           );
         }
+      }
       }
     }
 
