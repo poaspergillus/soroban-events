@@ -4,7 +4,12 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Added
+
+- README badges (CI, npm version/downloads, license) and a v3.1.0 roadmap.
+- `SECURITY.md` and `CODE_OF_CONDUCT.md`.
+- `repository`, `homepage`, `bugs` and `author` metadata in `package.json`,
+  so npm links back to the GitHub repository and issue tracker.
 
 ## [3.0.0] - 2026-09-19
 
