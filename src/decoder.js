@@ -130,6 +130,7 @@ function normalizeContractId(value) {
 }
 
 export function decodeEvent(rawEvent, options = {}) {
+  if (!rawEvent || typeof rawEvent !== 'object') return null;
   const rawTopics =
     rawEvent.topic ??
     rawEvent.topics ??

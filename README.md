@@ -329,7 +329,7 @@ const store = new SqliteEventStore("./events.db");
 await store.put(event);
 ```
 
-SQLite uses Node's built-in SQLite support and therefore requires a supported Node.js runtime.
+SQLite uses Node's built-in SQLite support (`node:sqlite`), which needs Node.js 22.13.0 or newer (flag-gated in 22.12).
 
 ## Event pipelines
 

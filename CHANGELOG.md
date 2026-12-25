@@ -6,6 +6,7 @@ All notable changes to `soroban-events` are documented here.
 
 ### Fixed
 
+- `decodeEvent(null/undefined)` returns null instead of throwing; SQLite store ordering now matches memory store for missing tx/op indexes (nulls last); README notes SQLite needs Node 22.13+.
 - ReorgMonitor bare-array history (#23); engines accept raw store or CheckpointManager with correct handoff save order (#24); reorg invalidation batches beyond 1000 events (#25).
 - README examples: filter uses `topic`, store uses `list()`, exports `await`, query destructures result.
 - `stream()`/`consume()` no longer busy-loop over empty ledgers: a fully scanned window advances the cursor and checkpoint past empty ledgers, polling sleeps between checks, and sleep now honours the abort signal promptly (#22).
