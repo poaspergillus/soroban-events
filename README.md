@@ -601,3 +601,6 @@ Development is focused on improving reliability, decoding, storage, backfill and
 Contributions are welcome. Bug reports, small improvements, tests, documentation updates, and new features are all useful.
 
 For larger changes, please open an issue first so the scope can be discussed before implementation.
+
+[Troubleshooting](docs/TROUBLESHOOTING.md)
+
