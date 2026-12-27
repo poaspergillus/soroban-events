@@ -191,71 +191,10 @@ export class SorobanEventStreamer {
     return response.sequence;
   }
 
-  async requestLedgerWithRetry(request) {
-    let attempt = 0;
-
-    while (true) {
-      this.metrics.counter(
-        'rpc_attempts'
-      );
-
-      const stop =
-        this.metrics.timer(
-          'rpc_ledger_request_duration_ms'
-        );
-
-      try {
-        const response =
-          await this.server.getLedgers(request);
-
-        stop();
-
-        this.metrics.counter(
-          'rpc_requests'
-        );
-
-        this.recordRpcSuccess();
-
-        return response;
-      } catch (error) {
-        stop();
-
-        const kind = classifyError(error);
-
-        this.metrics.counter(
-          'rpc_errors'
-        );
-
-        if (kind === 'rate-limit') {
-          this.metrics.counter(
-            'rpc_rate_limits'
-          );
-        }
-
-        if (
-          (kind !== 'transient' &&
-            kind !== 'rate-limit') ||
-          attempt >= this.maxRetries
-        ) {
-          throw error;
-        }
-
-        const multiplier =
-          kind === 'rate-limit' ? 2 : 1;
-
-        const delay =
-          this.retryBaseMs *
-          multiplier *
-          (2 ** attempt);
-
-        this.metrics.counter(
-          'rpc_retries'
-        );
-
-        await sleep(delay);
-        attempt++;
-      }
-    }
+  async requestLedgerWithRetry(request, signal) {
+    // Shared RPC policy: same circuit breaker, failover, adaptive
+    // rate-limit, jitter and abort handling as event retrieval.
+    return this.requestWithRetry(request, signal, 'getLedgers');
   }
 
   async getLedgerHistory({
@@ -329,7 +268,7 @@ export class SorobanEventStreamer {
       }
 
       const response =
-        await this.requestLedgerWithRetry(request);
+        await this.requestLedgerWithRetry(request, signal);
 
       const page = Array.isArray(response?.ledgers)
         ? response.ledgers
@@ -723,7 +662,7 @@ export class SorobanEventStreamer {
     return true;
   }
 
-  async requestWithRetry(params, signal) {
+  async requestWithRetry(params, signal, method = 'getEvents') {
     let attempt = 0;
     let endpointsTried = 0;
     let lastError;
@@ -754,12 +693,14 @@ export class SorobanEventStreamer {
 
       const stop =
         this.metrics.timer(
-          'rpc_request_duration_ms'
+          method === 'getLedgers'
+            ? 'rpc_ledger_request_duration_ms'
+            : 'rpc_request_duration_ms'
         );
 
       try {
         const response =
-          await this.server.getEvents(params);
+          await this.server[method](params);
 
         stop();
 
