@@ -4,6 +4,10 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `doctor()` gap detection (checkpoint vs RPC retention, lag, missed-ledger range) and CLI `doctor` command.
+
 ### Fixed
 
 - TypeScript declarations corrected against runtime (handoff, dead-letter, exporter, recovery/monitor constructors, filter options); ledger-history RPC requests now share the event-retrieval retry/failover/circuit-breaker policy.

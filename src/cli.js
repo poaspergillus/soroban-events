@@ -137,6 +137,24 @@ program
   );
 
 program
+  .command('doctor')
+  .description('Check RPC health, retention and checkpoint gap')
+  .option('--rpc <url>', 'Soroban RPC URL')
+  .option('--checkpoint-ledger <ledger>', 'Last processed ledger')
+  .action(async options => {
+    const rpc = options.rpc ?? process.env.SOROBAN_RPC_URL;
+    if (!rpc) throw new Error('RPC URL required: use --rpc <url> or SOROBAN_RPC_URL');
+    const streamer = new SorobanEventStreamer(rpc);
+    const report = await streamer.doctor({
+      checkpointLedger: options.checkpointLedger == null
+        ? null
+        : parseCliLedger(options.checkpointLedger, 'checkpoint-ledger')
+    });
+    process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    if (!report.ok) process.exitCode = 1;
+  });
+
+program
   .command('backfill')
   .description(
     'Backfill Soroban events for a ledger range'

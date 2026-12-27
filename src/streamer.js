@@ -147,6 +147,45 @@ export class SorobanEventStreamer {
     };
   }
 
+  // Gap detection: is a checkpoint still inside RPC retention, and how
+  // far behind latest is it? Fails loudly instead of silently skipping
+  // ledgers that aged out of the retention window.
+  async doctor({ checkpointLedger = null } = {}) {
+    if (
+      checkpointLedger != null &&
+      (!Number.isSafeInteger(checkpointLedger) || checkpointLedger < 1)
+    ) {
+      throw new TypeError(
+        'checkpointLedger must be a positive safe integer'
+      );
+    }
+    const health = await this.getHealth();
+    const { latestLedger, oldestLedger } = health;
+    const nextLedger =
+      checkpointLedger == null ? null : checkpointLedger + 1;
+    const gap =
+      nextLedger != null &&
+      oldestLedger != null &&
+      nextLedger < oldestLedger
+        ? { fromLedger: nextLedger, toLedger: oldestLedger - 1,
+            missedLedgers: oldestLedger - nextLedger }
+        : null;
+    return {
+      healthy: health.status === 'healthy',
+      status: health.status,
+      latestLedger,
+      oldestLedger,
+      ledgerRetentionWindow: health.ledgerRetentionWindow,
+      checkpointLedger,
+      lagLedgers:
+        checkpointLedger != null && latestLedger != null
+          ? Math.max(0, latestLedger - checkpointLedger)
+          : null,
+      gap,
+      ok: health.status === 'healthy' && gap == null
+    };
+  }
+
   async checkRpcHealth() {
     const health = await this.getHealth();
 
