@@ -482,6 +482,35 @@ npx soroban-events health --rpc <RPC_URL>
 
 The CLI supports JSONL and CSV export options where applicable.
 
+### Docker
+
+A Docker image for the CLI is published to GHCR on release tags.
+
+```bash
+docker run --rm ghcr.io/poaspergillus/soroban-events:latest status --rpc <RPC_URL>
+```
+
+```bash
+docker run --rm ghcr.io/poaspergillus/soroban-events:latest health --rpc <RPC_URL>
+```
+
+```bash
+docker run --rm ghcr.io/poaspergillus/soroban-events:latest backfill \
+  --rpc <RPC_URL> --start <LEDGER> --end <LEDGER>
+```
+
+Mount a host directory as a volume to persist exported files or checkpoint data written by scripts that use `FileCheckpointStore`:
+
+```bash
+docker run --rm \
+  -v "$PWD/data:/data" \
+  ghcr.io/poaspergillus/soroban-events:latest \
+  backfill --rpc <RPC_URL> --start <LEDGER> --end <LEDGER> \
+  --output /data/events.jsonl
+```
+
+The container entrypoint is the `soroban-events` CLI, so CLI commands and `--rpc` options work the same as with `npx`.
+
 ## TypeScript
 
 TypeScript declarations are included with the package.

@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+tests
+docs
+examples
+scripts
+*.md
+!README.md
+npm-debug.log*
+.DS_Store
+checkpoints
+*.db

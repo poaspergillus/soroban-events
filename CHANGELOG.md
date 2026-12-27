@@ -18,6 +18,7 @@ All notable changes to `soroban-events` are documented here.
 
 ### Added
 
+- Dockerfile (Node Alpine base, non-root user) for the `soroban-events` CLI, a GitHub Actions workflow that publishes the image to GHCR on release tags, and README Docker usage (status/health/backfill with `--rpc` and a volume for checkpoints/output).
 - README delivery-semantics section (at-least-once, no exactly-once side-effect guarantee), explicit SQLite Node 22.13+ requirement, commercial-support section with defined scope and maintainer contact, and a Limitations section.
 
 ### Changed
