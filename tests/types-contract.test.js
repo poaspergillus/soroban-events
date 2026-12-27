@@ -36,7 +36,7 @@ test('TypeScript declarations expose the current public API', async () => {
   assert.doesNotMatch(types, /class Streamer\\s/);
   assert.match(types, /constructor\(directory: string\)/);
   assert.match(types, /observe\(ledger:/);
-  assert.match(types, /accept\(event: Event\): boolean/);
+  assert.match(types, /accept\(event: Event\): Event \| null/);
 });
 
 test('package requires the Node runtime supported by the Stellar SDK', async () => {

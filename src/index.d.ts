@@ -24,9 +24,7 @@ export interface Event {
 
 export interface EventFilters {
   contractId?: string;
-  contractIds?: string[];
   type?: string;
-  eventTypes?: string[];
   topic?: unknown;
   topics?: unknown[];
   txHash?: string;
@@ -323,10 +321,10 @@ export declare function buildReplayWindows(
 export declare class EventHandoff {
   constructor(options?: Record<string, unknown>);
 
-  initialize(boundaryLedger: number): number;
-  accept(event: Event): boolean;
+  initialize(boundaryLedger?: number): Promise<number | null>;
+  accept(event: Event): Event | null;
   acceptMany(events: Event[]): Event[];
-  commit(ledger: number): number;
+  commit(ledger: number): Promise<number>;
   rewind(ledger: number): number;
   resetSeen(): void;
 }
@@ -404,6 +402,8 @@ export declare class MetricsError extends Error {}
 export declare class Metrics {
   constructor(options?: Record<string, unknown>);
 
+  counter(name: string, value?: number): void;
+  getCounter(name: string): number;
   increment(name: string, value?: number): void;
   decrement(name: string, value?: number): void;
   setGauge(name: string, value: number): void;
@@ -420,16 +420,18 @@ export declare class Metrics {
 }
 
 export declare function createMetrics(
-  value?: Metrics | Record<string, unknown>
+  value?: Metrics
 ): Metrics;
 
 export declare class ReorgError extends Error {}
 
 export declare class ReorgRecovery {
-  constructor(
-    streamer: SorobanEventStreamer,
-    options?: Record<string, unknown>
-  );
+  constructor(options?: {
+    checkpoint?: CheckpointManager;
+    store?: EventStore;
+    checkpointKey?: string;
+    rewindDepth?: number;
+  });
 
   recover(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
 }
@@ -454,8 +456,11 @@ export declare class ReorgMonitorError extends Error {}
 export declare class ReorgMonitor {
   constructor(
     streamer: SorobanEventStreamer,
-    recovery: ReorgRecovery,
-    options?: Record<string, unknown>
+    options: {
+      recovery: ReorgRecovery;
+      lookback?: number;
+      interval?: number;
+    }
   );
 
   check(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -532,12 +537,12 @@ export declare class MemoryDeadLetterQueue {
 
   readonly size: number;
 
-  add(options: DeadLetterAddOptions): DeadLetterEntry;
-  get(id: string): DeadLetterEntry | null;
-  list(options?: { limit?: number }): DeadLetterEntry[];
-  remove(id: string): boolean;
-  retry(id: string): DeadLetterEntry | null;
-  clear(): void;
+  add(options: DeadLetterAddOptions): Promise<DeadLetterEntry>;
+  get(id: string): Promise<DeadLetterEntry | null>;
+  list(options?: { limit?: number }): Promise<DeadLetterEntry[]>;
+  remove(id: string): Promise<boolean>;
+  retry(id: string): Promise<DeadLetterEntry | null>;
+  clear(): Promise<void>;
 }
 
 export declare function isDeadLetterQueue(
@@ -610,14 +615,21 @@ export interface ExportOptions {
   includeHeader?: boolean;
 }
 
+export interface EventExporter {
+  format: ExportFormat;
+  columns: string[];
+  header(): string | null;
+  encode(event: Event): string;
+}
+
 export declare function createExporter(
   options?: ExportOptions
-): (events: Event[] | AsyncIterable<Event> | Iterable<Event>) => string | AsyncGenerator<string>;
+): EventExporter;
 
 export declare function exportEvents(
-  events: Event[],
+  events: Event[] | AsyncIterable<Event> | Iterable<Event>,
   options?: ExportOptions
-): string;
+): Promise<string>;
 
 export declare function exportEventStream(
   events: AsyncIterable<Event> | Iterable<Event>,

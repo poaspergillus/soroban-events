@@ -6,6 +6,10 @@ All notable changes to `soroban-events` are documented here.
 
 ### Fixed
 
+- TypeScript declarations corrected against runtime (handoff, dead-letter, exporter, recovery/monitor constructors, filter options); ledger-history RPC requests now share the event-retrieval retry/failover/circuit-breaker policy.
+
+### Fixed
+
 - File checkpoint saves are serialized per key (concurrent writers cannot move a checkpoint backwards); handoff/backfill deduplication memory is bounded; CLI backfill/replay export incrementally instead of collecting all events in memory.
 
 ### Fixed
