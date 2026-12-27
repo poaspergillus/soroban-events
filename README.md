@@ -581,6 +581,15 @@ Before upgrading, review:
 
 The v3.1.0 release is available on GitHub; the npm package will be updated to v3.1.0 shortly (npm currently serves v3.0.0).
 
+## Limitations
+
+- `getEventsWindowed()` returns an in-memory array; for large ranges prefer streaming or backfill APIs.
+- CLI backfill/replay are batch export commands that collect results in memory, not checkpoint-managed consumers.
+- `MemoryDeadLetterQueue` is not persistent and evicts oldest entries when full.
+- The package exposes an ESM entry point only; CommonJS support is tracked in issue #34.
+- Ledger-history requests use a separate retry path from event retrieval; failover/circuit-breaker behaviour currently differs by operation (issue #13).
+- This is a library for applications that manage their own deployment, monitoring, and persistence — not a hosted indexer or managed service.
+
 ## Roadmap
 
 Planned beyond v3.1.0 — see the
@@ -588,8 +597,6 @@ Planned beyond v3.1.0 — see the
 for scoped, labelled tasks:
 
 - SEP-50 v0.2.0 `metadata` / `batch_metadata` event decoding audit and tests
-- Troubleshooting guide for common Soroban RPC errors
-- Decoder fuzz/property tests for malformed XDR
 - Storage adapter and metrics export examples
 - Benchmarks for large event ranges
 
