@@ -142,6 +142,18 @@ export declare class SorobanEventStreamer {
 
   checkRpcHealth(): Promise<RpcHealthCheck>;
 
+  doctor(options?: { checkpointLedger?: number }): Promise<{
+    healthy: boolean;
+    status: string;
+    latestLedger: number | null;
+    oldestLedger: number | null;
+    ledgerRetentionWindow: number | null;
+    checkpointLedger: number | null;
+    lagLedgers: number | null;
+    gap: { fromLedger: number; toLedger: number; missedLedgers: number } | null;
+    ok: boolean;
+  }>;
+
   isLedgerAvailable(ledger: number): Promise<boolean>;
 
   switchRpc(): boolean;
