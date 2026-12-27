@@ -177,3 +177,194 @@ export function decodeEvent(rawEvent, options = {}) {
       rawEvent.inSuccessfulContractCall ?? true
   };
 }
+
+const SEP41_EVENT_TYPES = new Set([
+  'transfer',
+  'mint',
+  'burn',
+  'clawback',
+  'approve'
+]);
+
+function asAmountString(value) {
+  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'string' && value !== '') return value;
+  return null;
+}
+
+function readMapLike(value) {
+  if (value instanceof Map) {
+    return (key) => (value.has(key) ? value.get(key) : undefined);
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return (key) => Object.prototype.hasOwnProperty.call(value, key) ? value[key] : undefined;
+  }
+  return null;
+}
+
+function normalizeMuxedId(value) {
+  if (value == null) return undefined;
+  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'string') return value;
+  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
+    return Buffer.from(value).toString('hex');
+  }
+  return undefined;
+}
+
+function decodeSep41Amount(value) {
+  const direct = asAmountString(value);
+  if (direct != null) {
+    return { amount: direct };
+  }
+
+  const get = readMapLike(value);
+  if (get) {
+    const amount = asAmountString(get('amount'));
+    if (amount != null) {
+      const result = { amount };
+      const toMuxedId = normalizeMuxedId(get('to_muxed_id'));
+      if (toMuxedId !== undefined) result.toMuxedId = toMuxedId;
+      return result;
+    }
+  }
+
+  if (Array.isArray(value) && value.length > 0) {
+    // Defensive: some implementations may wrap amount in a single-element vector.
+    const amount = asAmountString(value[0]);
+    if (amount != null) return { amount };
+  }
+
+  return null;
+}
+
+function decodeSep41ApproveData(value) {
+  if (Array.isArray(value)) {
+    const amount = asAmountString(value[0]);
+    const liveUntilRaw = value[1];
+    const liveUntilLedger =
+      typeof liveUntilRaw === 'number'
+        ? liveUntilRaw
+        : (typeof liveUntilRaw === 'string' && liveUntilRaw !== '' ? Number(liveUntilRaw) : null);
+    if (amount != null && Number.isInteger(liveUntilLedger)) {
+      return { amount, liveUntilLedger };
+    }
+    return null;
+  }
+
+  const get = readMapLike(value);
+  if (get) {
+    const amount = asAmountString(get('amount'));
+    const liveUntilRaw = get('live_until_ledger');
+    const liveUntilLedger =
+      typeof liveUntilRaw === 'number'
+        ? liveUntilRaw
+        : (typeof liveUntilRaw === 'string' && liveUntilRaw !== '' ? Number(liveUntilRaw) : null);
+    if (amount != null && Number.isInteger(liveUntilLedger)) {
+      return { amount, liveUntilLedger };
+    }
+  }
+
+  return null;
+}
+
+function asTopicString(value) {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  return null;
+}
+
+/**
+ * Decodes a SEP-41 token event (transfer/mint/burn/clawback/approve) into a
+ * typed object. Accepts a decoded event (from decodeEvent) or a raw event-like
+ * object with `topics`/`topic` and `value`.
+ *
+ * Returns null when the event is not a recognized SEP-41 token event.
+ */
+export function decodeSep41Event(event, options = {}) {
+  if (!event || typeof event !== 'object') return null;
+
+  const decoded = (Array.isArray(event.topics) && Object.prototype.hasOwnProperty.call(event, 'value'))
+    ? event
+    : decodeEvent(event, options);
+  if (!decoded || !Array.isArray(decoded.topics) || decoded.topics.length === 0) {
+    return null;
+  }
+
+  const type = asTopicString(decoded.topics[0]);
+  if (!type || !SEP41_EVENT_TYPES.has(type)) return null;
+
+  const topic = (index) => asTopicString(decoded.topics[index]);
+
+  switch (type) {
+    case 'transfer': {
+      const from = topic(1);
+      const to = topic(2);
+      const amountData = decodeSep41Amount(decoded.value);
+      if (!from || !to || !amountData) return null;
+      return {
+        standard: 'sep41',
+        type: 'transfer',
+        from,
+        to,
+        amount: amountData.amount,
+        ...(amountData.toMuxedId !== undefined ? { toMuxedId: amountData.toMuxedId } : {})
+      };
+    }
+    case 'mint': {
+      const to = topic(1);
+      const amountData = decodeSep41Amount(decoded.value);
+      if (!to || !amountData) return null;
+      return {
+        standard: 'sep41',
+        type: 'mint',
+        to,
+        amount: amountData.amount,
+        ...(amountData.toMuxedId !== undefined ? { toMuxedId: amountData.toMuxedId } : {})
+      };
+    }
+    case 'burn': {
+      const from = topic(1);
+      const amountData = decodeSep41Amount(decoded.value);
+      if (!from || !amountData) return null;
+      return {
+        standard: 'sep41',
+        type: 'burn',
+        from,
+        amount: amountData.amount
+      };
+    }
+    case 'clawback': {
+      const from = topic(1);
+      const amountData = decodeSep41Amount(decoded.value);
+      if (!from || !amountData) return null;
+      return {
+        standard: 'sep41',
+        type: 'clawback',
+        from,
+        amount: amountData.amount
+      };
+    }
+    case 'approve': {
+      const from = topic(1);
+      const spender = topic(2);
+      const approveData = decodeSep41ApproveData(decoded.value);
+      if (!from || !spender || !approveData) return null;
+      return {
+        standard: 'sep41',
+        type: 'approve',
+        from,
+        spender,
+        amount: approveData.amount,
+        liveUntilLedger: approveData.liveUntilLedger
+      };
+    }
+    default:
+      return null;
+  }
+}
+

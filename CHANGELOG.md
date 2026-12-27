@@ -6,6 +6,7 @@ All notable changes to `soroban-events` are documented here.
 
 ### Added
 
+- `decodeSep41Event()` preset decoder for SEP-41 token events (`transfer`, `mint`, `burn`, `clawback`, `approve`), returning typed objects with bigint-string amounts and optional muxed destination IDs; includes README example and deterministic fixtures.
 - `doctor()` gap detection (checkpoint vs RPC retention, lag, missed-ledger range) and CLI `doctor` command.
 
 ### Fixed

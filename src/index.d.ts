@@ -184,6 +184,60 @@ export declare function decodeEvent(
   options?: { maxDepth?: number }
 ): Event;
 
+export type Sep41EventType = 'transfer' | 'mint' | 'burn' | 'clawback' | 'approve';
+
+export interface Sep41TransferEvent {
+  standard: 'sep41';
+  type: 'transfer';
+  from: string;
+  to: string;
+  amount: string;
+  toMuxedId?: string;
+}
+
+export interface Sep41MintEvent {
+  standard: 'sep41';
+  type: 'mint';
+  to: string;
+  amount: string;
+  toMuxedId?: string;
+}
+
+export interface Sep41BurnEvent {
+  standard: 'sep41';
+  type: 'burn';
+  from: string;
+  amount: string;
+}
+
+export interface Sep41ClawbackEvent {
+  standard: 'sep41';
+  type: 'clawback';
+  from: string;
+  amount: string;
+}
+
+export interface Sep41ApproveEvent {
+  standard: 'sep41';
+  type: 'approve';
+  from: string;
+  spender: string;
+  amount: string;
+  liveUntilLedger: number;
+}
+
+export type Sep41Event =
+  | Sep41TransferEvent
+  | Sep41MintEvent
+  | Sep41BurnEvent
+  | Sep41ClawbackEvent
+  | Sep41ApproveEvent;
+
+export declare function decodeSep41Event(
+  event: unknown,
+  options?: { maxDepth?: number }
+): Sep41Event | null;
+
 export declare class CheckpointError extends Error {
   constructor(message?: string, options?: { cause?: unknown });
   cause?: unknown;
