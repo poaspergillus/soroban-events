@@ -4,6 +4,10 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- README commercial support section with maintainer contact for paid integration and consulting.
+
 ### Changed
 
 - README now describes ledger divergence across RPC endpoints instead of "reorgs": Stellar finality is deterministic, and the consistency/recovery primitives guard against endpoint lag and checkpoint/history mismatch. Exported API names are unchanged.

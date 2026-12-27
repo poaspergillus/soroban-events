@@ -604,3 +604,8 @@ For larger changes, please open an issue first so the scope can be discussed bef
 
 [Troubleshooting](docs/TROUBLESHOOTING.md)
 
+## Commercial support
+
+Using `soroban-events` in production, or need help integrating Soroban event ingestion into your application? Paid integration and consulting support is available.
+
+Contact: [poloniumaspergillus@proton.me](mailto:poloniumaspergillus@proton.me)
