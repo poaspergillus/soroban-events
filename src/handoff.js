@@ -202,7 +202,7 @@ export class EventHandoff {
       return null;
     }
 
-    this.#seen.add(id);
+    addBounded(this.#seen, id);
     return event;
   }
 
@@ -217,7 +217,17 @@ export class EventHandoff {
       return null;
     }
 
-    this.#seen.add(id);
+    addBounded(this.#seen, id);
     return event;
+  }
+}
+
+// Bounded FIFO deduplication: memory stays capped in long-running
+// consumers; duplicates older than the window rely on checkpoint progress.
+const MAX_DEDUPE_IDS = 50000;
+function addBounded(set, id) {
+  set.add(id);
+  if (set.size > MAX_DEDUPE_IDS) {
+    set.delete(set.values().next().value);
   }
 }

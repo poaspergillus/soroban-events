@@ -28,7 +28,7 @@ export function orderBackfillEvents(windowResults) {
 
     if (id != null) {
       if (seen.has(id)) continue;
-      seen.add(id);
+      addBounded(seen, id);
     }
 
     output.push(event);
@@ -306,7 +306,7 @@ export class BackfillEngine {
             continue;
           }
 
-          seen.add(event.id);
+          addBounded(seen, event.id);
         }
 
         if (store != null) {
@@ -449,3 +449,13 @@ function throwIfAborted(signal) {
 export { buildWindows };
 
 
+
+// Bounded FIFO deduplication: memory stays capped in long-running
+// consumers; duplicates older than the window rely on checkpoint progress.
+const MAX_DEDUPE_IDS = 50000;
+function addBounded(set, id) {
+  set.add(id);
+  if (set.size > MAX_DEDUPE_IDS) {
+    set.delete(set.values().next().value);
+  }
+}

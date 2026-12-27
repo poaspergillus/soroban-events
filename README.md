@@ -584,7 +584,7 @@ The v3.1.0 release is available on GitHub; the npm package will be updated to v3
 ## Limitations
 
 - `getEventsWindowed()` returns an in-memory array; for large ranges prefer streaming or backfill APIs.
-- CLI backfill/replay are batch export commands that collect results in memory, not checkpoint-managed consumers.
+- CLI backfill/replay are batch export commands, not checkpoint-managed consumers.
 - `MemoryDeadLetterQueue` is not persistent and evicts oldest entries when full.
 - The package exposes an ESM entry point only; CommonJS support is tracked in issue #34.
 - Ledger-history requests use a separate retry path from event retrieval; failover/circuit-breaker behaviour currently differs by operation (issue #13).
