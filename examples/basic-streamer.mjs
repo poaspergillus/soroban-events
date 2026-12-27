@@ -48,7 +48,7 @@ console.log("Streaming new events — press Ctrl-C to stop.");
 
 try {
   for await (const event of streamer.stream({
-    startLedger: latest,
+    startLedger: latest + 1, // history above already covered `latest`
     signal: controller.signal
   })) {
     console.log(event.id, "ledger", event.ledger, "contract", event.contractId);

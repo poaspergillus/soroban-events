@@ -27,10 +27,8 @@ test('consistency tracker accepts a continuous ledger sequence', () => {
   tracker.observe(first);
   tracker.observe(second);
 
-  assert.equal(
-    true,
-    true
-  );
+  assert.equal(tracker.sequence, 101);
+  assert.equal(tracker.hash, 'hash-101');
 });
 
 test('consistency tracker rejects sequence gaps', () => {

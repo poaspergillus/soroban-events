@@ -47,7 +47,7 @@ console.log(
 
 const controller = new AbortController();
 process.on("SIGINT", () => {
-  console.log("\nStopping — checkpoint is saved, run again to resume.");
+  console.log("\nStopping. Restart to resume from the last committed checkpoint (at-least-once: the last ledger may replay).");
   controller.abort();
 });
 

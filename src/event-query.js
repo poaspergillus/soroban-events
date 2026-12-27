@@ -188,7 +188,7 @@ export function createEventQuery(store) {
   }
 
   return async (options = {}) => {
-    const events = await store.list();
+    const events = await store.list({ limit: Number.MAX_SAFE_INTEGER });
     return queryEvents(events, options);
   };
 }

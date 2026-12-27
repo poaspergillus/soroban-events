@@ -4,6 +4,10 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Event stores no longer destroy decoded ScVal Map/BigInt/byte values (lossless codec); `createEventQuery` no longer truncates at the SQLite 1,000 default limit; example boundary/abort wording corrected.
+
 ### Added
 
 - README delivery-semantics section (at-least-once, no exactly-once side-effect guarantee), explicit SQLite Node 22.13+ requirement, commercial-support section with defined scope and maintainer contact, and a Limitations section.
