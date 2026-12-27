@@ -195,29 +195,22 @@ program
       const streamer =
         new SorobanEventStreamer(rpc);
 
-      const events =
-        await streamer.getEventsWindowed({
-          startLedger,
-          endLedger,
-          limit: null
-        });
-
-      const output =
-        await exportEventStream(
-          events,
-          {
-            format: options.format
-          }
-        );
-
+      let count = 0;
+      async function* windowedEvents() {
+        for (let start = startLedger; start <= endLedger; start += 9500) {
+          const events = await streamer.getEventsWindowed({
+            startLedger: start,
+            endLedger: Math.min(start + 9499, endLedger),
+            limit: null
+          });
+          for (const event of events) { count++; yield event; }
+        }
+      }
       await writeCliOutput(
-        output,
+        exportEventStream(windowedEvents(), { format: options.format }),
         options.output
       );
-
-      process.stderr.write(
-        `backfill: ${events.length} events\n`
-      );
+      process.stderr.write(`backfill: ${count} events\n`);
     }
   );
 
@@ -283,32 +276,29 @@ program
       const replay =
         new EventReplay(streamer);
 
-      const events = [];
-
-      await replay.run({
+      let count = 0;
+      const queue = [];
+      let notify = null;
+      let done = false;
+      const runPromise = replay.run({
         startLedger,
         endLedger,
-        onEvent: event => {
-          events.push(event);
-        }
-      });
-
-      const output =
-        await exportEventStream(
-          events,
-          {
-            format: options.format
+        onEvent: event => { count++; queue.push(event); notify?.(); }
+      }).finally(() => { done = true; notify?.(); });
+      async function* replayEvents() {
+        while (!done || queue.length > 0) {
+          if (queue.length === 0) {
+            await new Promise(resolve => { notify = resolve; });
           }
-        );
-
+          while (queue.length > 0) yield queue.shift();
+        }
+        await runPromise;
+      }
       await writeCliOutput(
-        output,
+        exportEventStream(replayEvents(), { format: options.format }),
         options.output
       );
-
-      process.stderr.write(
-        `replay: ${events.length} events\n`
-      );
+      process.stderr.write(`replay: ${count} events\n`);
     }
   );
 
@@ -443,20 +433,17 @@ async function writeCliOutput(
     return;
   }
 
-  const chunks = [];
-
-  for await (const chunk of output) {
-    chunks.push(chunk);
+  const { createWriteStream } = await import('node:fs');
+  const stream = createWriteStream(filename, 'utf8');
+  try {
+    for await (const chunk of output) {
+      if (!stream.write(chunk)) {
+        await new Promise(resolve => stream.once('drain', resolve));
+      }
+    }
+  } finally {
+    stream.end();
   }
-
-  const { writeFile } =
-    await import('node:fs/promises');
-
-  await writeFile(
-    filename,
-    chunks.join(''),
-    'utf8'
-  );
 }
 
 try {

@@ -6,6 +6,10 @@ All notable changes to `soroban-events` are documented here.
 
 ### Fixed
 
+- File checkpoint saves are serialized per key (concurrent writers cannot move a checkpoint backwards); handoff/backfill deduplication memory is bounded; CLI backfill/replay export incrementally instead of collecting all events in memory.
+
+### Fixed
+
 - Event stores no longer destroy decoded ScVal Map/BigInt/byte values (lossless codec); `createEventQuery` no longer truncates at the SQLite 1,000 default limit; example boundary/abort wording corrected.
 
 ### Added

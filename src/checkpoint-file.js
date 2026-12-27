@@ -4,6 +4,7 @@ import path from 'node:path';
 import { CheckpointError, assertCheckpointStore } from './checkpoint.js';
 
 export class FileCheckpointStore {
+  #queues = new Map();
   constructor(directory) {
     if (typeof directory !== 'string' || directory.length === 0) {
       throw new TypeError(
@@ -56,6 +57,15 @@ export class FileCheckpointStore {
   async save(key, ledger) {
     validateKey(key);
     validateLedger(ledger);
+    // Serialize saves per key so concurrent writers cannot both pass the
+    // monotonicity check against the same previous value.
+    const run = () => this.#saveLocked(key, ledger);
+    const queued = (this.#queues.get(key) ?? Promise.resolve()).then(run, run);
+    this.#queues.set(key, queued.catch(() => {}));
+    return queued;
+  }
+
+  async #saveLocked(key, ledger) {
 
     await fs.mkdir(this.directory, {
       recursive: true
