@@ -151,7 +151,7 @@ export class SqliteEventStore {
         nullableIndex(
           event.operationIndex ?? event.opIndex
         ),
-        JSON.stringify(event)
+        JSON.stringify(encodeValue(event))
       );
 
     return clone(event);
@@ -170,7 +170,7 @@ export class SqliteEventStore {
 
     return row == null
       ? null
-      : JSON.parse(row.payload);
+      : decodeValue(JSON.parse(row.payload));
   }
 
   async has(id) {
@@ -250,7 +250,7 @@ export class SqliteEventStore {
       );
 
     return rows.map(
-      row => JSON.parse(row.payload)
+      row => decodeValue(JSON.parse(row.payload))
     );
   }
 
@@ -385,9 +385,63 @@ function compareEvents(a, b) {
   );
 }
 
+// Lossless codec for decoded ScVal values (Map, BigInt, bytes) that plain
+// JSON would silently destroy. Plain JSON values pass through unchanged.
+function encodeValue(value) {
+  if (value instanceof Map) {
+    return {
+      $sorobanType: 'Map',
+      entries: [...value.entries()].map(
+        ([k, v]) => [encodeValue(k), encodeValue(v)]
+      )
+    };
+  }
+  if (typeof value === 'bigint') {
+    return { $sorobanType: 'BigInt', value: value.toString() };
+  }
+  if (value instanceof Uint8Array) {
+    return {
+      $sorobanType: 'Bytes',
+      value: Buffer.from(value).toString('base64')
+    };
+  }
+  if (Array.isArray(value)) {
+    return value.map(encodeValue);
+  }
+  if (value != null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, encodeValue(v)])
+    );
+  }
+  return value;
+}
+
+function decodeValue(value) {
+  if (Array.isArray(value)) {
+    return value.map(decodeValue);
+  }
+  if (value != null && typeof value === 'object') {
+    if (value.$sorobanType === 'Map' && Array.isArray(value.entries)) {
+      return new Map(
+        value.entries.map(([k, v]) => [decodeValue(k), decodeValue(v)])
+      );
+    }
+    if (value.$sorobanType === 'BigInt') {
+      return BigInt(value.value);
+    }
+    if (value.$sorobanType === 'Bytes') {
+      return new Uint8Array(Buffer.from(value.value, 'base64'));
+    }
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, decodeValue(v)])
+    );
+  }
+  return value;
+}
+
 function clone(value) {
-  return JSON.parse(
-    JSON.stringify(value)
+  return decodeValue(
+    JSON.parse(JSON.stringify(encodeValue(value)))
   );
 }
 
