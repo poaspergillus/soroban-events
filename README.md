@@ -116,6 +116,26 @@ for (const event of events) {
 }
 ```
 
+## Event decoding
+
+`decodeEvent` normalizes raw Soroban RPC events (ScVal topics/values, tx hash, contract id) into plain JavaScript objects. `decodeSep41Event` applies the SEP-41 token event preset on top of a decoded (or raw) event and returns a typed object for `transfer`, `mint`, `burn`, `clawback`, and `approve`.
+
+Amounts are returned as bigint strings (no precision loss). For SEP-41 transfer/mint map-form payloads, `toMuxedId` is included when present.
+
+```js
+import { decodeEvent, decodeSep41Event } from "soroban-events";
+
+const decoded = decodeEvent(rawRpcEvent);
+const sep41 = decodeSep41Event(decoded);
+
+if (sep41?.type === "transfer") {
+  console.log(sep41.from, "->", sep41.to, sep41.amount);
+  // sep41.toMuxedId is present when the event carried a muxed destination id
+}
+```
+
+`decodeSep41Event` returns `null` for non-SEP-41 events or events whose SEP-41 shape cannot be determined.
+
 ## Latest ledger
 
 ```js
