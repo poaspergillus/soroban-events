@@ -84,9 +84,8 @@ It can be used directly by an application or as the ingestion layer underneath a
 
 ## Requirements
 
-Node.js 22.12.0 or newer.
-
-The runtime requirement follows the current Stellar SDK dependency requirements.
+- Core package: Node.js 22.12.0 or newer (follows the Stellar SDK requirement).
+- SQLite event storage: Node.js 22.13.0 or newer (`node:sqlite` is flag-gated in 22.12).
 
 ## Installation
 
@@ -530,6 +529,12 @@ Ledger consistency checks can detect hash mismatches and trigger controlled chec
 
 Transient failures, rate limits, endpoint failures, and unavailable RPC services can be handled through retry, adaptive backoff, failover, and circuit-breaking mechanisms.
 
+### Delivery semantics and limitations
+
+Delivery is at-least-once. Event IDs are deduplicated within the library's processing boundaries, and checkpoints advance only after a ledger is fully processed, so a crash replays at most the uncommitted ledger rather than skipping events.
+
+The library does not guarantee exactly-once side effects in your database or application: if your handler writes to an external system and the process crashes before the checkpoint is saved, that ledger is delivered again. Use idempotent handlers keyed by event ID, and commit application state together with the checkpoint where your storage allows it. Guarantees also depend on the configured checkpoint/store adapter being durable.
+
 ## Testing
 
 Run the complete test suite:
@@ -606,6 +611,13 @@ For larger changes, please open an issue first so the scope can be discussed bef
 
 ## Commercial support
 
-Using `soroban-events` in production, or need help integrating Soroban event ingestion into your application? Paid integration and consulting support is available.
+Using `soroban-events` in production, or need help integrating Soroban event ingestion into your application? Paid engineering support is available for:
+
+- Soroban event ingestion integration
+- Custom checkpoint and storage adapters
+- RPC reliability and recovery configuration
+- Production debugging and performance reviews
+
+For an enquiry, email your use case, requirements, and expected timeline:
 
 Contact: [poloniumaspergillus@proton.me](mailto:poloniumaspergillus@proton.me)

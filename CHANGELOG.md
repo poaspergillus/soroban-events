@@ -6,6 +6,10 @@ All notable changes to `soroban-events` are documented here.
 
 ### Added
 
+- README delivery-semantics section (at-least-once, no exactly-once side-effect guarantee), explicit SQLite Node 22.13+ requirement, and a defined commercial-support scope.
+
+### Added
+
 - README commercial support section with maintainer contact for paid integration and consulting.
 
 ### Changed
