@@ -2,7 +2,7 @@
 
 All notable changes to `soroban-events` are documented here.
 
-## [Unreleased]
+## [3.2.0] - 2026-12-28
 
 ### Added
 
@@ -13,15 +13,12 @@ All notable changes to `soroban-events` are documented here.
 
 - TypeScript declarations corrected against runtime (handoff, dead-letter, exporter, recovery/monitor constructors, filter options); ledger-history RPC requests now share the event-retrieval retry/failover/circuit-breaker policy.
 
-### Fixed
 
 - File checkpoint saves are serialized per key (concurrent writers cannot move a checkpoint backwards); handoff/backfill deduplication memory is bounded; CLI backfill/replay export incrementally instead of collecting all events in memory.
 
-### Fixed
 
 - Event stores no longer destroy decoded ScVal Map/BigInt/byte values (lossless codec); `createEventQuery` no longer truncates at the SQLite 1,000 default limit; example boundary/abort wording corrected.
 
-### Added
 
 - Dockerfile (Node Alpine base, non-root user) for the `soroban-events` CLI, a GitHub Actions workflow that publishes the image to GHCR on release tags, and README Docker usage (status/health/backfill with `--rpc` and a volume for checkpoints/output).
 - README delivery-semantics section (at-least-once, no exactly-once side-effect guarantee), explicit SQLite Node 22.13+ requirement, commercial-support section with defined scope and maintainer contact, and a Limitations section.
@@ -30,7 +27,6 @@ All notable changes to `soroban-events` are documented here.
 
 - README now describes ledger divergence across RPC endpoints instead of "reorgs": Stellar finality is deterministic, and the consistency/recovery primitives guard against endpoint lag and checkpoint/history mismatch. Exported API names are unchanged.
 
-### Fixed
 
 - `decodeEvent(null/undefined)` returns null instead of throwing; SQLite store ordering now matches memory store for missing tx/op indexes (nulls last); README notes SQLite needs Node 22.13+.
 - ReorgMonitor bare-array history (#23); engines accept raw store or CheckpointManager with correct handoff save order (#24); reorg invalidation batches beyond 1000 events (#25).
