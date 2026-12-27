@@ -4,6 +4,10 @@ All notable changes to `soroban-events` are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- README now describes ledger divergence across RPC endpoints instead of "reorgs": Stellar finality is deterministic, and the consistency/recovery primitives guard against endpoint lag and checkpoint/history mismatch. Exported API names are unchanged.
+
 ### Fixed
 
 - `decodeEvent(null/undefined)` returns null instead of throwing; SQLite store ordering now matches memory store for missing tx/op indexes (nulls last); README notes SQLite needs Node 22.13+.

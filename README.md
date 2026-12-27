@@ -13,7 +13,7 @@ Resilient, windowed event streaming and XDR decoding for Soroban RPC.
 
 Soroban applications increasingly depend on events as a source of application data, but consuming those events reliably from Soroban RPC requires more than making a single `getEvents` request.
 
-Applications need to deal with bounded ledger ranges, pagination, duplicate events, temporary RPC failures, historical backfills, checkpointing, reorgs, event decoding, and RPC retention limits. Building these reliability mechanisms independently in every application can lead to duplicated infrastructure and difficult-to-detect data-loss bugs.
+Applications need to deal with bounded ledger ranges, pagination, duplicate events, temporary RPC failures, historical backfills, checkpointing, ledger divergence across RPC endpoints, event decoding, and RPC retention limits. Building these reliability mechanisms independently in every application can lead to duplicated infrastructure and difficult-to-detect data-loss bugs.
 
 `soroban-events` provides that ingestion layer as a reusable Node.js library.
 
@@ -36,7 +36,7 @@ A production event consumer cannot assume that an RPC request will always be com
 - **Historical synchronization** → backfill and replay
 - **Live applications** → streaming and consumption APIs
 - **RPC failures** → retries, adaptive backoff, failover, and circuit breaking
-- **Ledger reorganizations** → consistency tracking and recovery
+- **Ledger divergence across RPC endpoints** → consistency tracking and recovery
 - **Raw ScVal/XDR payloads** → event decoding
 - **RPC retention limits** → health and retention checks
 - **Application persistence** → SQLite and checkpoint/storage interfaces
@@ -66,7 +66,7 @@ It can be used directly by an application or as the ingestion layer underneath a
 - Memory and SQLite event stores.
 - Backfill and historical replay.
 - Backfill/live handoff protection.
-- Reorg detection and recovery.
+- Ledger divergence detection and recovery (RPC failover guard).
 - RPC health and ledger-retention inspection.
 - Configurable RPC failover.
 - Circuit-breaker protection.
@@ -421,9 +421,9 @@ const streamer = new SorobanEventStreamer(
 );
 ```
 
-## Reorg recovery
+## Ledger divergence recovery
 
-The package provides ledger consistency tracking and reorg recovery primitives.
+Stellar ledgers have deterministic finality, so this is not Ethereum-style reorganization handling. The package provides ledger consistency tracking and recovery primitives for the divergence that can appear when switching between RPC endpoints at different ledger heights, or when a checkpoint no longer matches the ledger history an endpoint reports. The exported API names (`ReorgMonitor`, `ReorgRecovery`, `checkReorg`) are retained for compatibility.
 
 Recovery can:
 
@@ -522,7 +522,7 @@ A failed consumer can resume from its last durable checkpoint and reprocess the 
 
 The handoff layer protects the transition between historical backfill and live consumption from duplicate delivery.
 
-### Reorg handling
+### Ledger divergence handling
 
 Ledger consistency checks can detect hash mismatches and trigger controlled checkpoint rewind and storage invalidation.
 
