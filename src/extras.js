@@ -33,12 +33,18 @@ export class RedisCheckpointStore {
   constructor(client, prefix = 'soroban-events') { this.c = client; this.p = prefix; }
   async save(ledger, key = 'default') { await this.c.set(`${this.p}:${key}`, String(ledger)); }
   async resumeFrom(key = 'default', fallback = 0) { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : fallback; }
+  async load(key = 'default') { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : null; }
+  async clear(key = 'default') { if (this.c.del) await this.c.del(`${this.p}:${key}`); }
 }
 export class MongoEventStore {
   constructor(collection) { this.col = collection; }
   async put(event) { await this.col.updateOne({ _id: event.id }, { $set: event }, { upsert: true }); return event; }
   async get(id) { return this.col.findOne({ _id: id }); }
   async list({ limit = 100 } = {}) { return this.col.find({}).sort({ ledger: 1 }).limit(limit).toArray(); }
+  async has(id) { return (await this.get(id)) !== null; }
+  async delete(id) { await this.col.deleteOne({ _id: id }); }
+  async count() { return this.col.countDocuments({}); }
+  async clear() { await this.col.deleteMany({}); }
 }
 export function prometheusMetrics(metrics) {
   return () => Object.entries(metrics.snapshot?.() ?? {}).map(([k, v]) => `soroban_events_${k} ${typeof v === 'number' ? v : 0}`).join('\n') + '\n';
