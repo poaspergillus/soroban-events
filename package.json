@@ -16,6 +16,8 @@
   },
   "files": [
     "src/",
+    "docs/",
+    "examples/",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
