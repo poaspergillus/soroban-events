@@ -2,6 +2,17 @@
 
 All notable changes to `soroban-events` are documented here.
 
+## [3.3.1] - 2026-12-29
+
+### Added
+- Loss test harness with real adapter, CI workflow, verify CLI, Postgres example
+- Mainnet proof doc: kill/resume and verify, 0 missing in tested ranges
+
+### Fixed
+- Connection reset (`fetch failed`) now retried, getLatestLedger retry
+- Stack overflow on large event pages, events after endLedger leaking into windowed fetch
+- Docker image unchanged. Honest README claims, checkpoint file mode 0600, webhook HMAC timestamp
+
 ## [3.3.0] - 2026-12-28
 
 ### Added
