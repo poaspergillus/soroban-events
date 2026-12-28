@@ -2,6 +2,7 @@ import { rpc } from '@stellar/stellar-sdk';
 import { decodeEvent } from './decoder.js';
 import { LedgerConsistencyTracker } from './consistency.js';
 import { Metrics } from './metrics.js';
+import { shardFilters } from './extras.js';
 
 export const MAX_SAFE_LEDGER_SPAN = 9500;
 export const DEFAULT_PAGE_SIZE = 1000;
@@ -487,13 +488,10 @@ export class SorobanEventStreamer {
           ? null
           : limit - results.length;
 
-      const events = await this.fetchWindow(
-        currentStart,
-        currentEndExclusive,
-        filters,
-        remaining,
-        signal
-      );
+      const groups = shardFilters(filters);
+      const events = [];
+      for (const g of groups) events.push(...await this.fetchWindow(currentStart, currentEndExclusive, g, remaining, signal));
+      if (groups.length > 1) events.sort((a,b)=>(a.ledger-b.ledger)||((a.transactionIndex??0)-(b.transactionIndex??0)));
 
       for (const raw of events) {
         if (!raw?.id || seen.has(raw.id)) continue;
