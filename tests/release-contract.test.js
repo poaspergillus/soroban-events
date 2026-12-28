@@ -16,7 +16,7 @@ test("package lock matches v3.3.1", async () => {
 
 test("changelog documents v3.3.1", async () => {
   const changelog = await readFile("CHANGELOG.md", "utf8");
-  assert.match(changelog, /^## \[3\.2\.0\] - 2026-12-28/m);
+  assert.match(changelog, /^## \[3\.3\.1\]/m);
   assert.match(changelog, /^## \[3\.1\.0\] - 2026-12-25/m);
 });
 

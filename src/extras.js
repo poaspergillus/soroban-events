@@ -31,7 +31,7 @@ export function shardFilters(filters = []) {
 }
 export class RedisCheckpointStore {
   constructor(client, prefix = 'soroban-events') { this.c = client; this.p = prefix; }
-  async save(key, ledger) { await this.c.set(`${this.p}:${key}`, String(ledger)); }
+  async save(key, ledger) { const k=`${this.p}:${key}`; if (this.c.eval) await this.c.eval("local c=tonumber(redis.call('get',KEYS[1]) or '0'); if tonumber(ARGV[1])>c then redis.call('set',KEYS[1],ARGV[1]) end; return 1",1,k,String(ledger)); else { const cur=await this.load(key); if(cur==null||ledger>cur) await this.c.set(k,String(ledger)); } }
   async resumeFrom(key = 'default', fallback = 0) { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : fallback; }
   async load(key = 'default') { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : null; }
   async clear(key = 'default') { if (this.c.del) await this.c.del(`${this.p}:${key}`); }
