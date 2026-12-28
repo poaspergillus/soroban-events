@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWebhookSink, smartResume } from '../src/index.js';
+import { createWebhookSink, smartResume, prometheusMetrics } from '../src/index.js';
 import { PostgresEventStore } from '../src/postgres-store.js';
 
 test('webhook client errors throw, checkpoint cannot advance', async () => {
@@ -58,4 +58,14 @@ import { createRequire } from 'node:module';
 test('CJS require works on supported Node', () => {
   const req=createRequire(import.meta.url); const pkg=req('../src/index.js');
   assert.equal(typeof pkg.SorobanEventStreamer,'function');
+});
+
+test('webhook preserves Map', async () => {
+  let body; const sink=createWebhookSink({url:'https://x.test',fetchImpl:async(u,o)=>{body=o.body;return{ok:true,status:200}}});
+  await sink({id:'1',value:new Map([['a',1n]])});
+  assert.match(body,/a/); assert.doesNotMatch(body,/"value":\{\}/);
+});
+test('prometheus flattens nested', () => {
+  const out=prometheusMetrics({snapshot:()=>({counters:{events:5},gauges:{lag:2}})})();
+  assert.match(out,/counters_events 5/);
 });
