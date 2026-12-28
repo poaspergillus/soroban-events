@@ -1,0 +1,38 @@
+name: Loss test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Controls and library, seeds 1-5
+        working-directory: test/loss
+        run: |
+          for s in 1 2 3 4 5; do
+            node run.mjs toy $s
+            code=0; BROKEN=1 node run.mjs toy $s || code=$?
+            test "$code" -eq 1
+            node run.mjs soroban $s
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loss-${{ github.sha }}
+          path: test/loss/report-*.json
+          if-no-files-found: ignore

@@ -27,9 +27,9 @@ for await (const event of streamer.stream({ startLedger: latest - 100 })) {
 }
 ```
 
-Crash-safe, checkpointed, deduped, failover — details below.
+Checkpointed streaming with retries and failover. Experimental features are marked below.
 
-`soroban-events` provides production-oriented primitives for retrieving, decoding, processing, storing, replaying, and exporting Soroban contract events.
+`soroban-events` provides primitives for retrieving, decoding, processing, storing, replaying, and exporting Soroban contract events.
 
 ## Why `soroban-events` exists
 
@@ -436,9 +436,9 @@ const { events, scanStatus, complete } = await streamer.archivalQuery({
 });
 ```
 
-Requires an archival RPC endpoint; history beyond getEvents retention.
+Experimental. Requires an archival RPC endpoint that supports queryEvents beta. Not tested against a live archival endpoint.
 
-## Postgres store
+## Postgres store (experimental)
 
 ```js
 import { PostgresEventStore } from "soroban-events";
@@ -447,7 +447,7 @@ await store.init();
 await store.putWithCheckpoint(event, ledger + 1);
 ```
 
-Bring your own `pg` pool; no bundled driver.
+Bring your own `pg` pool; no bundled driver. Not integration-tested against live Postgres yet.
 
 ## Doctor (gap / lag diagnostics)
 
@@ -613,7 +613,7 @@ const store = new MemoryCheckpointStore();
 const checkpoints = new CheckpointManager(store);
 ```
 
-## Reliability guarantees
+## Reliability design and limits
 
 The library is designed around several important ingestion properties.
 
@@ -623,7 +623,7 @@ Large RPC ranges are split into safe ledger windows and paginated using RPC curs
 
 ### Event deduplication
 
-Event IDs are deduplicated across pagination and processing boundaries.
+Repeated event IDs are skipped within a run where the library tracks them. This is not a database uniqueness guarantee.
 
 ### Checkpoint safety
 
@@ -647,9 +647,9 @@ Transient failures, rate limits, endpoint failures, and unavailable RPC services
 
 ### Delivery semantics and limitations
 
-Delivery is at-least-once. Event IDs are deduplicated within the library's processing boundaries, and checkpoints advance only after a ledger is fully processed, so a crash replays at most the uncommitted ledger rather than skipping events.
+Delivery is at-least-once. Event IDs are deduplicated within the library's processing boundaries, and checkpoints advance only after a ledger is fully processed, so a crash can replay uncommitted work. Mock loss tests (seeds 1-5) found 0 missing events; that is not proof for mainnet or every RPC provider.
 
-The library does not guarantee exactly-once side effects in your database or application: if your handler writes to an external system and the process crashes before the checkpoint is saved, that ledger is delivered again. Use idempotent handlers keyed by event ID, and commit application state together with the checkpoint where your storage allows it. Guarantees also depend on the configured checkpoint/store adapter being durable.
+The library does not guarantee exactly-once side effects in your database or application: if your handler writes to an external system and the process crashes before the checkpoint is saved, that ledger is delivered again. Use idempotent handlers keyed by event ID, and commit application state together with the checkpoint where your storage allows it. Recovery also depends on the configured checkpoint/store adapter being durable.
 
 ## Testing
 
@@ -702,7 +702,7 @@ Install the current release from npm: `npm install soroban-events`.
 - `getEventsWindowed()` returns an in-memory array; for large ranges prefer streaming or backfill APIs.
 - CLI backfill/replay are batch export commands, not checkpoint-managed consumers.
 - `MemoryDeadLetterQueue` is not persistent and evicts oldest entries when full.
-- The package exposes an ESM entry point only; CommonJS support is tracked in issue #34.
+- TypeScript types do not cover every API.
 - This is a library for applications that manage their own deployment, monitoring, and persistence — not a hosted indexer or managed service.
 
 ## Roadmap
@@ -721,7 +721,7 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 ## Project status
 
-`soroban-events` is an open-source project for reliable Soroban event ingestion and XDR decoding.
+`soroban-events` is an open-source Node.js library for Soroban event ingestion and XDR decoding. See Status in README for tested limits.
 
 Development is focused on improving reliability, decoding, storage, backfill and replay, performance, testing, and developer experience.
 
