@@ -254,6 +254,40 @@ export class BackfillEngine {
      */
 
     const completed = new Set();
+    const internal = new AbortController();
+    const effSignal = signal ? AbortSignal.any([signal, internal.signal]) : internal.signal;
+    let nextDeliverIndex = 0;
+    const fetched = new Map();
+    let deliverChain = Promise.resolve();
+    let deliverError = null;
+    const deliverReady = () => {
+      deliverChain = deliverChain.then(async () => {
+        while (fetched.has(nextDeliverIndex)) {
+          const { window, events } = fetched.get(nextDeliverIndex);
+          fetched.delete(nextDeliverIndex);
+          for (const event of events) {
+            throwIfAborted(effSignal);
+            if (seen && event?.id != null) {
+              if (seen.has(event.id)) continue;
+              addBounded(seen, event.id);
+            }
+            if (store != null) await store.put(event);
+            const processedEvent = pipeline
+              ? await pipeline.process(event, { signal: effSignal, checkpointKey, ledger: event.ledger, window, streamer: this.streamer })
+              : event;
+            if (processedEvent === null) continue;
+            await onEvent(processedEvent);
+            processed++;
+          }
+          windowsCompleted++;
+          completed.add(window.index);
+          nextDeliverIndex++;
+          await advanceCheckpoint();
+          if (onProgress) await onProgress({ startLedger, endLedger, effectiveStart, windowsTotal: windows.length, windowsCompleted, processed, checkpointLedger: checkpoint ? (nextCheckpointIndex < windows.length ? windows[nextCheckpointIndex].startLedger : endLedger + 1) : null, currentWindow: { startLedger: window.startLedger, endLedger: window.endLedger } });
+        }
+      });
+      return deliverChain;
+    };
 
     let nextCheckpointIndex = 0;
     let checkpointChain = Promise.resolve();
@@ -265,7 +299,7 @@ export class BackfillEngine {
         while (
           completed.has(nextCheckpointIndex)
         ) {
-          throwIfAborted(signal);
+          throwIfAborted(effSignal);
 
           const window =
             windows[nextCheckpointIndex];
@@ -284,84 +318,21 @@ export class BackfillEngine {
     };
 
     const processWindow = async window => {
-      throwIfAborted(signal);
-
-      const events =
-        await this.streamer.getEventsWindowed({
-          startLedger: window.startLedger,
-          endLedger: window.endLedger,
-          filters,
-          limit: null,
-          signal
-        });
-
-      for (const event of events) {
-        throwIfAborted(signal);
-
-        if (
-          seen &&
-          event?.id != null
-        ) {
-          if (seen.has(event.id)) {
-            continue;
-          }
-
-          addBounded(seen, event.id);
-        }
-
-        if (store != null) {
-          await store.put(event);
-        }
-
-        const processedEvent = pipeline
-          ? await pipeline.process(event, {
-              signal,
-              checkpointKey,
-              ledger: event.ledger,
-              window,
-              streamer: this.streamer
-            })
-          : event;
-
-        if (processedEvent === null) {
-          continue;
-        }
-
-        await onEvent(processedEvent);
-        processed++;
-      }
-
-      windowsCompleted++;
-
-      completed.add(window.index);
-
-      await advanceCheckpoint();
-
-      if (onProgress) {
-        await onProgress({
-          startLedger,
-          endLedger,
-          effectiveStart,
-          windowsTotal: windows.length,
-          windowsCompleted,
-          processed,
-          checkpointLedger:
-            checkpoint
-              ? nextCheckpointIndex < windows.length
-                ? windows[nextCheckpointIndex].startLedger
-                : endLedger + 1
-              : null,
-          currentWindow: {
-            startLedger: window.startLedger,
-            endLedger: window.endLedger
-          }
-        });
-      }
+      throwIfAborted(effSignal);
+      const events = await this.streamer.getEventsWindowed({
+        startLedger: window.startLedger,
+        endLedger: window.endLedger,
+        filters,
+        limit: null,
+        signal: effSignal
+      });
+      fetched.set(window.index, { window, events });
+      deliverReady().catch(e => { deliverError ??= e; internal.abort(); });
     };
 
     const worker = async () => {
       while (true) {
-        throwIfAborted(signal);
+        throwIfAborted(effSignal);
 
         const window = queue.shift();
 
@@ -382,7 +353,14 @@ export class BackfillEngine {
       workers.push(worker());
     }
 
-    await Promise.all(workers);
+    const results = await Promise.allSettled(workers);
+    await deliverChain.catch(() => {});
+    const failed = results.find(r => r.status === 'rejected') || (deliverError ? { reason: deliverError } : null);
+    if (failed) {
+      internal.abort();
+      await Promise.allSettled(workers);
+      throw failed.reason;
+    }
 
     /*
      * All workers have finished. There may still be a queued

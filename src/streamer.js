@@ -696,6 +696,8 @@ export class SorobanEventStreamer {
       this.serverOptions
     );
 
+    this.rpcFailureCount = 0;
+    this.circuitOpenedAt = 0;
     this.metrics.counter('rpc_failovers');
 
     return true;
@@ -708,6 +710,12 @@ export class SorobanEventStreamer {
 
     while (true) {
       if (this.circuitOpen()) {
+        if (endpointsTried < this.rpcUrls.length - 1) {
+          endpointsTried++;
+          attempt = 0;
+          this.switchRpc();
+          continue;
+        }
         const error = new Error(
           'RPC circuit breaker is open'
         );
@@ -987,9 +995,10 @@ export class SorobanEventStreamer {
       const cursorBeforeFetch = cursorLedger;
 
       if (cursorLedger <= latest) {
+        const chunkEnd = Math.min(latest, cursorLedger + this.windowSize - 1);
         const events = await this.getEventsWindowed({
           startLedger: cursorLedger,
-          endLedger: latest,
+          endLedger: chunkEnd,
           filters,
           limit: null,
           signal
@@ -1084,8 +1093,8 @@ export class SorobanEventStreamer {
         cursorLedger <= latest &&
         cursorBeforeFetch <= latest
       ) {
-        // Window fully scanned; remaining ledgers are empty.
-        cursorLedger = latest + 1;
+        // Chunk fully scanned; remaining ledgers in chunk are empty.
+        cursorLedger = Math.min(latest, cursorBeforeFetch + this.windowSize - 1) + 1;
         if (checkpoint) {
           await checkpoint.save(cursorLedger, checkpointKey);
           this.metrics.counter('checkpoint_saves');
@@ -1141,9 +1150,10 @@ export class SorobanEventStreamer {
       const latest = await this.getLatestLedger();
 
       if (cursorLedger <= latest) {
+        const chunkEnd = Math.min(latest, cursorLedger + this.windowSize - 1);
         const events = await this.getEventsWindowed({
           startLedger: cursorLedger,
-          endLedger: latest,
+          endLedger: chunkEnd,
           filters,
           limit: null,
           signal
@@ -1202,8 +1212,8 @@ export class SorobanEventStreamer {
          * same range in a tight loop that starves timers/abort
          * and the checkpoint never moves.
          */
-        if (!signal?.aborted && cursorLedger <= latest) {
-          cursorLedger = latest + 1;
+        if (!signal?.aborted && cursorLedger <= chunkEnd) {
+          cursorLedger = chunkEnd + 1;
           if (checkpoint) {
             await checkpoint.save(cursorLedger, checkpointKey);
           }

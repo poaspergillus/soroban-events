@@ -343,21 +343,14 @@ function delay(ms, signal) {
       return;
     }
 
-    const timer =
-      setTimeout(
-        resolve,
-        ms
-      );
-
-    if (signal) {
-      signal.addEventListener(
-        'abort',
-        () => {
-          clearTimeout(timer);
-          reject(createAbortError());
-        },
-        { once: true }
-      );
-    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(createAbortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
