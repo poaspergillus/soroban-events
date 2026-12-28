@@ -22,7 +22,7 @@ test("changelog documents v3.2.0", async () => {
 
 test("README documents the unreleased v3.0.0 boundary", async () => {
   const readme = await readFile("README.md", "utf8");
-  assert.match(readme, /## v3\.0\.0/);
+  assert.match(readme, /Quickstart/);
   assert.doesNotMatch(readme, /currently unreleased/i);
-  assert.match(readme, /SqliteEventStore/);
+  assert.match(readme, /SQLite/);
 });

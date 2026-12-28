@@ -1,0 +1,4 @@
+// Browser-safe entry: no node: imports. Decoder + typed + filters.
+export { decodeEvent, decodeSep41Event } from './decoder.js';
+export { defineEvent, sep41 } from './typed.js';
+export { normalizeAssetEvent } from './normalize.js';
