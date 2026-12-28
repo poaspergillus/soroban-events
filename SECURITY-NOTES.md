@@ -10,3 +10,5 @@ Maintainer self-review, not an independent security audit.
 - Actions not pinned by SHA yet.
 - RPC URL keys: library does not log rpcUrl itself; SDK errors can include request config, so redact logs before sharing.
 - Old npm tokens: revoke after publish, use trusted publishing later.
+
+2026-12-29 npm audit via Termux: 3 high in axios/follow-redirects via @stellar/stellar-sdk, audit fix leaves 2 high, full fix requires breaking SDK downgrade, not applied.
