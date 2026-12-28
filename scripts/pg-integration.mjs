@@ -1,0 +1,17 @@
+import pg from 'pg';
+import { createClient } from 'redis';
+import { PostgresEventStore, RedisCheckpointStore, CheckpointManager } from '../src/index.js';
+const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});
+const store=new PostgresEventStore(pool); await store.init(); await store.clear();
+const ev={id:'pg1',ledger:10,value:new Map([['a',10n]]),bytes:new Uint8Array([1,2])};
+await store.putWithCheckpoint(ev,10,'example');
+const got=await store.get('pg1');
+if(got.value.get('a')!==10n) throw new Error('map/bigint lost');
+if(await store.load('example')!==10) throw new Error('checkpoint load failed');
+await pool.end();
+const client=createClient({url:process.env.REDIS_URL}); await client.connect();
+const mgr=new CheckpointManager(new RedisCheckpointStore(client));
+await mgr.save(500,'consumer');
+if(await mgr.load('consumer')!==500) throw new Error('redis checkpoint failed');
+await client.quit();
+console.log('postgres+redis integration ok');
