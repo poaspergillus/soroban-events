@@ -62,3 +62,5 @@ node src/cli.js replay --rpc https://soroban-testnet.stellar.org --start <LEDGER
 
 Installed from npm, the same commands are available as
 `npx soroban-events <command>`.
+
+- `doctor-sep41-demo.mjs` — doctor gap/lag report plus live SEP-41 transfer decoding.
