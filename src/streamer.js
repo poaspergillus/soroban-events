@@ -931,6 +931,31 @@ export class SorobanEventStreamer {
     return collected.slice(-limit);
   }
 
+  // Archival RPC queryEvents (beta): history beyond getEvents retention.
+  // Requires an archival RPC endpoint; throws if unsupported.
+  async archivalQuery({ minLedger, maxLedger, filters, limit = 100, order = 'asc', signal, maxPages = 100 } = {}) {
+    if (typeof this.server.queryEvents !== 'function') {
+      throw new Error('archival queryEvents not supported by this SDK/RPC');
+    }
+    const events = [];
+    let cursor;
+    let scanStatus;
+    for (let page = 0; page < maxPages; page++) {
+      if (signal?.aborted) throw new DOMException('Operation aborted', 'AbortError');
+      const req = cursor
+        ? { cursor, limit }
+        : { minLedger, maxLedger, filters, limit, order };
+      const res = await this.requestWithRetry(req, signal, 'queryEvents');
+      scanStatus = res.scanStatus;
+      for (const e of res.events ?? []) events.push(decodeEvent(e));
+      cursor = res.cursor;
+      if (scanStatus !== 'HAS_MORE' || !cursor) break;
+      if (events.length >= limit) break;
+    }
+    return { events, scanStatus, cursor, complete: scanStatus === 'COMPLETE' || scanStatus === 'OLDEST_REACHED' };
+  }
+
+
   async consume({
     startLedger,
     filters = [],

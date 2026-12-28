@@ -1,0 +1,11 @@
+import { decodeEvent, MemoryEventStore } from '../src/index.js';
+const N = 100000;
+const raw = { id: 'x', type: 'contract', ledger: 1, contractId: 'CABC', topic: ['transfer'], value: '1000' };
+let t = performance.now();
+for (let i = 0; i < N; i++) decodeEvent(raw);
+console.log(`decodeEvent x${N}: ${(performance.now()-t).toFixed(0)}ms`);
+const store = new MemoryEventStore();
+t = performance.now();
+for (let i = 0; i < N; i++) await store.put({ id: String(i), ledger: i+1 });
+console.log(`MemoryEventStore.put x${N}: ${(performance.now()-t).toFixed(0)}ms`);
+console.log('node', process.version);

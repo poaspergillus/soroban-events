@@ -101,3 +101,12 @@ export { DeadLetterError, MemoryDeadLetterQueue, isDeadLetterQueue } from './dea
 export { createEventFilter, filterEvents, matchesEvent } from './event-filter.js';
 export { validateEventQuery, queryEvents, createEventQuery } from './event-query.js';
 export { createExporter, exportEvents, exportEventStream, DEFAULT_EXPORT_COLUMNS } from './export.js';
+
+export { PostgresEventStore } from './postgres-store.js';
+import { ReorgMonitor as _RM, ReorgMonitorError as _RME } from './reorg-monitor.js';
+import { ReorgRecovery as _RR, ReorgError as _RE } from './recovery.js';
+// Stellar ledgers are final on close; these guard against RPC divergence.
+export const LedgerDivergenceMonitor = _RM;
+export const LedgerDivergenceMonitorError = _RME;
+export const LedgerDivergenceRecovery = _RR;
+export const LedgerDivergenceError = _RE;

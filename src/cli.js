@@ -11,7 +11,9 @@ import {
 import {
   SorobanEventStreamer,
   EventReplay,
-  exportEventStream
+  exportEventStream,
+  decodeEvent,
+  decodeSep41Event
 } from './index.js';
 
 const packageJson =
@@ -319,6 +321,34 @@ program
       process.stderr.write(`replay: ${count} events\n`);
     }
   );
+
+program
+  .command('watch')
+  .description('Live tail decoded contract events')
+  .option('--rpc <url>', 'Soroban RPC URL (default testnet)')
+  .option('--contract <id>', 'Contract ID to filter')
+  .option('--network <name>', 'testnet or mainnet')
+  .action(async options => {
+    const rpc = options.rpc ?? process.env.SOROBAN_RPC_URL ??
+      (options.network === 'mainnet'
+        ? 'https://mainnet.sorobanrpc.com'
+        : 'https://soroban-testnet.stellar.org');
+    const streamer = new SorobanEventStreamer(rpc);
+    const latest = await streamer.getLatestLedger();
+    const filters = options.contract
+      ? [{ type: 'contract', contractIds: [options.contract] }]
+      : [];
+    const controller = new AbortController();
+    process.on('SIGINT', () => controller.abort());
+    console.error(`watching from ledger ${latest} on ${rpc} (Ctrl+C to stop)`);
+    for await (const event of streamer.stream({
+      startLedger: latest, filters, signal: controller.signal
+    })) {
+      const decoded = decodeEvent(event);
+      const sep41 = decodeSep41Event(decoded);
+      console.log(JSON.stringify(sep41 ?? decoded));
+    }
+  });
 
 program
   .command('latest')

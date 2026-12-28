@@ -144,7 +144,8 @@ export function decodeEvent(rawEvent, options = {}) {
     ? rawTopics.map(topic => {
         try {
           return unwrapScVal(topic, options);
-        } catch {
+        } catch (e) {
+          if (options.strict) throw e;
           return topic;
         }
       })
@@ -155,7 +156,8 @@ export function decodeEvent(rawEvent, options = {}) {
   if (rawEvent.value != null) {
     try {
       value = unwrapScVal(rawEvent.value, options);
-    } catch {
+    } catch (e) {
+      if (options.strict) throw e;
       value = rawEvent.value;
     }
   }
@@ -287,6 +289,7 @@ function asTopicString(value) {
  */
 export function decodeSep41Event(event, options = {}) {
   if (!event || typeof event !== 'object') return null;
+  if (options.contractIds && !options.contractIds.includes(event.contractId)) return null;
 
   const decoded = (Array.isArray(event.topics) && Object.prototype.hasOwnProperty.call(event, 'value'))
     ? event
