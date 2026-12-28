@@ -628,7 +628,7 @@ Before upgrading, review:
 - TypeScript declarations;
 - Node.js 22.12.0 or newer requirement.
 
-The v3.1.0 release is available on GitHub; the npm package will be updated to v3.1.0 shortly (npm currently serves v3.0.0).
+Install the current release from npm: `npm install soroban-events`.
 
 ## Limitations
 
@@ -640,7 +640,7 @@ The v3.1.0 release is available on GitHub; the npm package will be updated to v3
 
 ## Roadmap
 
-Planned beyond v3.1.0 — see the
+Planned next — see the
 [issue tracker](https://github.com/poaspergillus/soroban-events/issues)
 for scoped, labelled tasks:
 
