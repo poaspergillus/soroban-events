@@ -2,6 +2,18 @@
 
 All notable changes to `soroban-events` are documented here.
 
+## [3.3.0] - 2026-12-28
+
+### Added
+- watch CLI, archival queryEvents, Postgres/Redis/Mongo stores
+- Webhook sink, filter sharding, typed events, browser entry, CJS
+- Normalize asset events, smart resume, plugins, Prometheus helper
+- Slim README, live-verify CI, benchmarks, Docker GHCR image
+
+### Fixed
+- Failover blocked by circuit breaker, backfill ordering/cancellation
+- ReorgMonitor leak, stream memory, README expired examples, SQLite WAL
+
 ## [3.2.0] - 2026-12-28
 
 ### Added

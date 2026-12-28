@@ -1,0 +1,55 @@
+import { createHmac } from 'node:crypto';
+export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch } = {}) {
+  if (!url) throw new TypeError('url required');
+  return async (event) => {
+    const body = JSON.stringify(event, (_, v) => typeof v === 'bigint' ? v.toString() : v);
+    const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };
+    if (secret) headers['x-signature'] = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
+    let err;
+    for (let a = 0; a <= maxRetries; a++) {
+      try {
+        const r = await fetchImpl(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
+        if (r.ok) return { ok: true, status: r.status, attempts: a + 1 };
+        if (r.status < 500 && r.status !== 429) return { ok: false, status: r.status, attempts: a + 1 };
+        err = new Error(`webhook ${r.status}`);
+      } catch (e) { err = e; }
+      if (a < maxRetries) await new Promise(r => setTimeout(r, 500 * 2 ** a));
+    }
+    throw err;
+  };
+}
+export function shardFilters(filters = []) {
+  const shards = [];
+  for (const f of filters) {
+    const ids = f.contractIds ?? [];
+    if (ids.length <= 5) shards.push(f);
+    else for (let i = 0; i < ids.length; i += 5) shards.push({ ...f, contractIds: ids.slice(i, i + 5) });
+  }
+  const groups = [];
+  for (let i = 0; i < shards.length; i += 5) groups.push(shards.slice(i, i + 5));
+  return groups.length ? groups : [[]];
+}
+export class RedisCheckpointStore {
+  constructor(client, prefix = 'soroban-events') { this.c = client; this.p = prefix; }
+  async save(ledger, key = 'default') { await this.c.set(`${this.p}:${key}`, String(ledger)); }
+  async resumeFrom(key = 'default', fallback = 0) { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : fallback; }
+}
+export class MongoEventStore {
+  constructor(collection) { this.col = collection; }
+  async put(event) { await this.col.updateOne({ _id: event.id }, { $set: event }, { upsert: true }); return event; }
+  async get(id) { return this.col.findOne({ _id: id }); }
+  async list({ limit = 100 } = {}) { return this.col.find({}).sort({ ledger: 1 }).limit(limit).toArray(); }
+}
+export function prometheusMetrics(metrics) {
+  return () => Object.entries(metrics.snapshot?.() ?? {}).map(([k, v]) => `soroban_events_${k} ${typeof v === 'number' ? v : 0}`).join('\n') + '\n';
+}
+export function dedupeEvents(events) {
+  const seen = new Set(); return events.filter(e => !seen.has(e.id) && seen.add(e.id));
+}
+export function groupByContract(events) {
+  const out = {}; for (const e of events) (out[e.contractId] ??= []).push(e); return out;
+}
+export function summarize(events) {
+  return { count: events.length, contracts: new Set(events.map(e => e.contractId)).size,
+    fromLedger: events[0]?.ledger ?? null, toLedger: events.at(-1)?.ledger ?? null };
+}

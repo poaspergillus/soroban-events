@@ -1,6 +1,6 @@
 {
   "name": "soroban-events",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Resilient, windowed event streamer and XDR decoder for Soroban RPC",
   "type": "module",
   "main": "./src/index.js",
@@ -17,7 +17,8 @@
   "files": [
     "src/",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node --test tests/*.test.js",
