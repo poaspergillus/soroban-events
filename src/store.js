@@ -388,7 +388,7 @@ function compareEvents(a, b) {
 
 // Lossless codec for decoded ScVal values (Map, BigInt, bytes) that plain
 // JSON would silently destroy. Plain JSON values pass through unchanged.
-function encodeValue(value) {
+export function encodeValue(value) {
   if (value instanceof Map) {
     return {
       $sorobanType: 'Map',
@@ -417,7 +417,7 @@ function encodeValue(value) {
   return value;
 }
 
-function decodeValue(value) {
+export function decodeValue(value) {
   if (Array.isArray(value)) {
     return value.map(decodeValue);
   }

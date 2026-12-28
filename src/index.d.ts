@@ -181,8 +181,8 @@ export declare function unwrapScVal(
 
 export declare function decodeEvent(
   rawEvent: unknown,
-  options?: { maxDepth?: number }
-): Event;
+  options?: { maxDepth?: number; strict?: boolean }
+): Event | null;
 
 export type Sep41EventType = 'transfer' | 'mint' | 'burn' | 'clawback' | 'approve';
 
@@ -235,7 +235,7 @@ export type Sep41Event =
 
 export declare function decodeSep41Event(
   event: unknown,
-  options?: { maxDepth?: number }
+  options?: { maxDepth?: number; contractIds?: string[] }
 ): Sep41Event | null;
 
 export declare class CheckpointError extends Error {
