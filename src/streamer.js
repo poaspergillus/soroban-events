@@ -26,7 +26,7 @@ function sleep(ms, signal) {
 }
 
 function classifyError(error) {
-  const message = String(error?.message ?? error).toLowerCase();
+  const message = [error?.message, error?.cause?.message, error?.cause?.code, error?.code].filter(Boolean).join(' ').toLowerCase() || String(error).toLowerCase();
 
   const status =
     error?.response?.status ??
@@ -42,7 +42,12 @@ function classifyError(error) {
     message.includes('timeout') ||
     message.includes('timed out') ||
     message.includes('econnreset') ||
-    message.includes('socket')
+    message.includes('socket') ||
+    message.includes('fetch failed') ||
+    message.includes('network') ||
+    message.includes('econnrefused') ||
+    message.includes('etimedout') ||
+    message.includes('eai_again')
   ) {
     return 'transient';
   }
@@ -217,7 +222,14 @@ export class SorobanEventStreamer {
   }
 
   async getLatestLedger(options = {}) {
-    const response = await this.server.getLatestLedger();
+    let response;
+    for (let attempt = 0; ; attempt++) {
+      try { response = await this.server.getLatestLedger(); break; }
+      catch (error) {
+        if (classifyError(error) === 'fatal' || attempt >= this.maxRetries) throw error;
+        await sleep(Math.min(this.retryMaxMs, this.retryBaseMs * 2 ** attempt));
+      }
+    }
 
     if (options?.metadata === true) {
       return {

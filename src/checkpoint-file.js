@@ -91,7 +91,8 @@ export class FileCheckpointStore {
     await fs.writeFile(
       temporary,
       `${JSON.stringify(data)}\n`,
-      'utf8'
+      'utf8',
+      { mode: 0o600 }
     );
 
     await fs.rename(temporary, file);
@@ -118,7 +119,8 @@ export class FileCheckpointStore {
     await fs.writeFile(
       temporary,
       `${JSON.stringify(data)}\n`,
-      'utf8'
+      'utf8',
+      { mode: 0o600 }
     );
 
     await fs.rename(

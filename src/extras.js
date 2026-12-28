@@ -4,7 +4,7 @@ export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 100
   return async (event) => {
     const body = JSON.stringify(event, (_, v) => typeof v === 'bigint' ? v.toString() : v);
     const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };
-    if (secret) headers['x-signature'] = 'sha256=' + createHmac('sha256', secret).update(body).digest('hex');
+    if (secret) { const ts = String(Math.floor(Date.now()/1000)); headers['x-timestamp']=ts; headers['x-signature'] = 'sha256=' + createHmac('sha256', secret).update(ts + '.' + body).digest('hex'); }
     let err;
     for (let a = 0; a <= maxRetries; a++) {
       try {

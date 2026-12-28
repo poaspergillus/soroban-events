@@ -1,0 +1,20 @@
+claims:
+  - claim: "Mock loss test seeds 1-5, 0 missing"
+    evidence: "test/loss/report-soroban-*.json, .github/workflows/loss.yml"
+    status: tested-mock
+  - claim: "Delivery is at-least-once, handler must be idempotent"
+    evidence: "src/streamer.js consume checkpoint after ledger, test/loss"
+    status: tested-mock
+  - claim: "Postgres Redis Mongo webhook sharding browser archival experimental"
+    evidence: "README Status"
+    status: untested-live
+  - claim: "TypeScript types incomplete"
+    evidence: "README Status"
+    status: known-limit
+banned_without_evidence:
+  - "crash-safe"
+  - "zero loss"
+  - "exactly once delivery"
+  - "production ready"
+  - "battle tested"
+  - "never miss"

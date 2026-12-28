@@ -1,6 +1,6 @@
 # soroban-events
 
-Resilient Soroban event streaming for Node.js. Crash-safe, checkpointed, deduped.
+Node.js library for streaming Soroban contract events from Stellar RPC, with checkpoints and retries.
 
 [![CI](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml/badge.svg)](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/soroban-events.svg)](https://www.npmjs.com/package/soroban-events)
@@ -25,7 +25,7 @@ for await (const event of streamer.stream({ startLedger: latest - 100 })) {
 
 ## Why
 
-Raw `getEvents` breaks: 7-day retention, pagination caps, duplicates, RPC failures, crashes lose your place. This handles all of it.
+Raw `getEvents` has limited RPC history, pagination caps, duplicates and RPC failures. This library helps with checkpointed resume and retries. Delivery is at-least-once, so make your handler safe to run twice.
 
 **Soroban RPC → soroban-events → your app / database**
 
@@ -44,8 +44,15 @@ Node 22.12+ (SQLite store: 22.13+). ESM and CJS. Browser: `soroban-events/browse
 - Retry, failover, circuit breaker
 - SEP-41 decoding, typed events, asset normalization
 - SQLite / Postgres / memory stores, webhook sink
-- Archival history beyond retention, filter sharding
+- Archival query support and filter sharding (experimental)
 - `doctor` health/gap check, `watch` CLI
+
+## Status
+
+- Reliability test: mock RPC, seeds 1-5, 12 process kills per run, 60-88 injected RPC faults per run, about 3,000 events per run, 0 missing. This is not proof it cannot lose events, and it is not a mainnet test.
+- RPC history is limited. Events older than it can be missed.
+- Postgres, Redis, MongoDB, webhook, sharding, browser and archival features are experimental and not tested against live services.
+- TypeScript types do not cover every API.
 
 ## Docs
 

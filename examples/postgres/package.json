@@ -1,0 +1,1 @@
+{"name":"soroban-events-postgres-example","private":true,"type":"module","scripts":{"start":"node index.mjs"},"dependencies":{"pg":"^8.0.0","soroban-events":"^3.3.0"}}

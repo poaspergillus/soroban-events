@@ -15,6 +15,7 @@ import {
   decodeEvent,
   decodeSep41Event
 } from './index.js';
+import { compareEventIds } from './verify.js';
 
 const packageJson =
   JSON.parse(
@@ -321,6 +322,35 @@ program
       process.stderr.write(`replay: ${count} events\n`);
     }
   );
+
+program
+  .command('verify')
+  .description('Compare RPC events in a ledger range with stored event IDs (one per line)')
+  .option('--rpc <url>', 'Soroban RPC URL')
+  .option('--contract <id>', 'Contract ID to filter')
+  .option('--from <ledger>', 'Start ledger (inclusive)')
+  .option('--to <ledger>', 'End ledger (exclusive)')
+  .option('--ids-file <path>', 'File with stored event IDs, one per line')
+  .action(async options => {
+    const rpc = options.rpc ?? process.env.SOROBAN_RPC_URL;
+    const from = Number(options.from), to = Number(options.to);
+    if (!rpc || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to <= from || !options.idsFile) {
+      console.error('verify requires --rpc, --from, --to (exclusive, > from), --ids-file');
+      process.exitCode = 3; return;
+    }
+    const streamer = new SorobanEventStreamer(rpc);
+    const health = await streamer.getHealth();
+    if (health.oldestLedger != null && from < health.oldestLedger) {
+      console.log(JSON.stringify({ok:false,status:'unverifiable',reason:'range older than RPC retention',oldestLedger:health.oldestLedger}));
+      process.exitCode = 2; return;
+    }
+    const filters = options.contract ? [{type:'contract',contractIds:[options.contract]}] : [];
+    const events = await streamer.getEventsWindowed({startLedger:from,endLedger:to-1,filters,limit:null});
+    const stored = (await readFile(options.idsFile,'utf8')).split('\n').map(x=>x.trim()).filter(Boolean);
+    const report = compareEventIds(events.map(e=>e.id), stored);
+    console.log(JSON.stringify(report,null,2));
+    process.exitCode = report.ok ? 0 : 1;
+  });
 
 program
   .command('watch')
