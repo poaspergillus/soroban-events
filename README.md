@@ -58,9 +58,17 @@ Node 22.12+ (SQLite store: 22.13+). ESM and CJS. Browser: `soroban-events/browse
 
 Full guide: [docs/FULL-README.md](docs/FULL-README.md) · Examples: [examples/](examples/)
 
-## Commercial support
+## Support and sponsorship
 
-Integration, custom pipelines, production hardening: poloniumaspergillus@proton.me
+If your team uses this library, sponsorship and paid support help maintain it.
+
+- Ingestion review: $400, one day, written list of loss and recovery risks and fixes.
+- Ingestion setup: $1,600, up to four days, events into your Postgres with a verify report.
+- Support: $400/month, up to 5 hours, reply within 2 working days.
+- Sponsorship: any amount, one-time or monthly.
+
+Payment by Stripe link on request, or email: poloniumaspergillus@proton.me
+You host and operate everything. No contract audits, key handling, 24/7 cover or uptime guarantee. Library stays free under MIT.
 
 MIT
 
