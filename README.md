@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml/badge.svg)](https://github.com/poaspergillus/soroban-events/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/soroban-events.svg)](https://www.npmjs.com/package/soroban-events)
+[![live-verify](https://github.com/poaspergillus/soroban-events/actions/workflows/live-verify.yml/badge.svg)](https://github.com/poaspergillus/soroban-events/actions/workflows/live-verify.yml)
 [![npm downloads](https://img.shields.io/npm/dm/soroban-events.svg)](https://www.npmjs.com/package/soroban-events)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -105,9 +106,10 @@ const streamer = new SorobanEventStreamer(
   "https://soroban-testnet.stellar.org"
 );
 
+const latest = await streamer.getLatestLedger();
 const events = await streamer.getEventsWindowed({
-  startLedger: 1000000,
-  endLedger: 1010000,
+  startLedger: latest - 100,
+  endLedger: latest,
   limit: null
 });
 
@@ -119,6 +121,8 @@ for (const event of events) {
 ## Event decoding
 
 `decodeEvent` normalizes raw Soroban RPC events (ScVal topics/values, tx hash, contract id) into plain JavaScript objects. `decodeSep41Event` applies the SEP-41 token event preset on top of a decoded (or raw) event and returns a typed object for `transfer`, `mint`, `burn`, `clawback`, and `approve`.
+
+**Security:** `decodeSep41Event` matches event shape only — any contract can emit a transfer-shaped event. Always verify `decoded.contractId` against your expected token contract before crediting payments.
 
 Amounts are returned as bigint strings (no precision loss). For SEP-41 transfer/mint map-form payloads, `toMuxedId` is included when present.
 
@@ -164,9 +168,11 @@ Internal consumers such as backfill and consume use unlimited pagination so even
 Public window retrieval accepts either a finite limit or `null` for unlimited retrieval:
 
 ```js
+// Note: RPC retains ~120,960 ledgers (~7 days); older ranges are rejected.
+const latest = await streamer.getLatestLedger();
 const events = await streamer.getEventsWindowed({
-  startLedger: 1000000,
-  endLedger: 1200000,
+  startLedger: latest - 50000,
+  endLedger: latest,
   limit: null
 });
 ```
@@ -178,9 +184,10 @@ import { BackfillEngine } from "soroban-events";
 
 const backfill = new BackfillEngine(streamer);
 
+const latest = await streamer.getLatestLedger();
 await backfill.run({
-  startLedger: 1000000,
-  endLedger: 1100000,
+  startLedger: latest - 50000,
+  endLedger: latest,
   onEvent: async (event) => {
     console.log(event);
   }
@@ -196,9 +203,10 @@ import { EventReplay } from "soroban-events";
 
 const replay = new EventReplay(streamer);
 
+const latest = await streamer.getLatestLedger();
 await replay.run({
-  startLedger: 1000000,
-  endLedger: 1010000,
+  startLedger: latest - 10000,
+  endLedger: latest,
   onEvent: async (event) => {
     console.log(event);
   }
@@ -212,14 +220,14 @@ Replay supports checkpoint recovery, pipelines, persistence, and abort signals.
 ```js
 const controller = new AbortController();
 
+process.on('SIGINT', () => controller.abort());
+const latest = await streamer.getLatestLedger();
 for await (const event of streamer.stream({
-  startLedger: 1000000,
+  startLedger: latest - 100,
   signal: controller.signal
 })) {
   console.log(event);
 }
-
-controller.abort();
 ```
 
 Stream checkpointing does not advance past a ledger until all events from that ledger have been successfully consumed.
@@ -266,7 +274,7 @@ const store = new FileCheckpointStore("./checkpoints");
 const checkpoints = new CheckpointManager(store);
 
 await checkpoints.save(
-  1000000,
+  latest,
   "my-consumer"
 );
 
@@ -315,8 +323,8 @@ const query = createEventQuery(store);
 
 const { events: results, total, hasMore } = await query({
   contractId: "C...",
-  startLedger: 1000000,
-  endLedger: 1010000,
+  startLedger: latest - 10000,
+  endLedger: latest,
   limit: 100
 });
 ```
@@ -337,8 +345,8 @@ const store = new MemoryEventStore();
 await store.put(event);
 
 const events = await store.list({
-  startLedger: 1000000,
-  endLedger: 1010000
+  startLedger: latest - 10000,
+  endLedger: latest
 });
 ```
 
@@ -386,10 +394,19 @@ console.log(health.ledgerRetentionWindow);
 Retention can be checked directly:
 
 ```js
-const result = await streamer.checkRetention(1000000);
+const result = await streamer.checkRetention(latest - 100);
 
 console.log(result.retained);
 ```
+
+## Doctor (gap / lag diagnostics)
+
+```js
+const report = await streamer.doctor({ checkpointLedger: resumeLedger });
+console.log(report.ok, report.lag, report.gap);
+```
+
+CLI: `soroban-events doctor --rpc <url> --checkpoint-ledger <n>` prints JSON, exit 1 if not ok.
 
 ## RPC failover
 

@@ -106,6 +106,7 @@ export class SqliteEventStore {
     }
 
     this.#db = new DatabaseSync(filename);
+    try { this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;'); } catch {}
 
     this.#db.exec(`
       CREATE TABLE IF NOT EXISTS events (
