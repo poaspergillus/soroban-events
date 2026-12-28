@@ -502,11 +502,12 @@ export class SorobanEventStreamer {
 
       const groups = shardFilters(filters);
       const events = [];
-      for (const g of groups) events.push(...await this.fetchWindow(currentStart, currentEndExclusive, g, remaining, signal));
+      for (const g of groups) { const w = await this.fetchWindow(currentStart, currentEndExclusive, g, remaining, signal); for (const e of w) events.push(e); }
       if (groups.length > 1) events.sort((a,b)=>(a.ledger-b.ledger)||((a.transactionIndex??0)-(b.transactionIndex??0)));
 
       for (const raw of events) {
         if (!raw?.id || seen.has(raw.id)) continue;
+        if (raw.ledger != null && (raw.ledger < startLedger || raw.ledger > targetEnd)) continue;
 
         seen.add(raw.id);
         results.push(decodeEvent(raw));
@@ -576,7 +577,7 @@ export class SorobanEventStreamer {
 
       const events = response?.events ?? [];
 
-      rawEvents.push(...events);
+      for (const e of events) rawEvents.push(e);
 
       const nextCursor = response?.cursor;
 
