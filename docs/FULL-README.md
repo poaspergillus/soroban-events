@@ -444,7 +444,7 @@ Experimental. Requires an archival RPC endpoint that supports queryEvents beta. 
 import { PostgresEventStore } from "soroban-events";
 const store = new PostgresEventStore(pgPool);
 await store.init();
-await store.putWithCheckpoint(event, ledger + 1);
+await store.putWithCheckpoint(event, event.ledger, 'example');
 ```
 
 Bring your own `pg` pool; no bundled driver. Not integration-tested against live Postgres yet.
