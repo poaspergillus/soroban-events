@@ -57,7 +57,7 @@ export class PostgresEventStore {
     const r = await this.#db.query(`SELECT ledger FROM ${this.#table}_checkpoints WHERE key=$1`, [key]);
     return r.rows[0] ? Number(r.rows[0].ledger) : fallback;
   }
-  async save(ledger, key = 'default') {
+  async save(key, ledger) {
     await this.#db.query(
       `INSERT INTO ${this.#table}_checkpoints (key, ledger) VALUES ($1,$2)
        ON CONFLICT (key) DO UPDATE SET ledger = GREATEST(${this.#table}_checkpoints.ledger, EXCLUDED.ledger)`,

@@ -31,3 +31,17 @@ test('smartResume reports historical gap honestly', async () => {
   const r=await smartResume(streamer,store);
   assert.equal(r.historicalGap,true); assert.equal(r.gapRecovered,false); assert.equal(r.requiresManualRecovery,true); assert.equal(r.fromLedger,900);
 });
+
+import { RedisCheckpointStore } from '../src/extras.js';
+import { CheckpointManager } from '../src/checkpoint.js';
+test('redis checkpoint contract through CheckpointManager', async () => {
+  const m=new Map(); const client={get:async k=>m.get(k)??null,set:async(k,v)=>m.set(k,v),del:async k=>m.delete(k)};
+  const mgr=new CheckpointManager(new RedisCheckpointStore(client));
+  await mgr.save(500,'consumer');
+  const mgr2=new CheckpointManager(new RedisCheckpointStore(client));
+  assert.equal(await mgr2.load('consumer'),500);
+});
+test('webhook non-retryable attempted once', async () => {
+  let calls=0; const sink=createWebhookSink({url:'http://x',maxRetries:3,fetchImpl:async()=>{calls++;return{ok:false,status:400};}});
+  await assert.rejects(()=>sink({id:'1'})); assert.equal(calls,1);
+});

@@ -10,9 +10,9 @@ export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 100
       try {
         const r = await fetchImpl(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
         if (r.ok) return { ok: true, status: r.status, attempts: a + 1 };
-        if (r.status < 500 && r.status !== 429) throw new Error(`webhook ${r.status}`);
+        if (r.status < 500 && r.status !== 429) { const e=new Error(`webhook ${r.status}`); e.nonRetryable=true; throw e; }
         err = new Error(`webhook ${r.status}`);
-      } catch (e) { err = e; }
+      } catch (e) { if (e.nonRetryable) throw e; err = e; }
       if (a < maxRetries) await new Promise(r => setTimeout(r, 500 * 2 ** a));
     }
     throw err;
@@ -31,7 +31,7 @@ export function shardFilters(filters = []) {
 }
 export class RedisCheckpointStore {
   constructor(client, prefix = 'soroban-events') { this.c = client; this.p = prefix; }
-  async save(ledger, key = 'default') { await this.c.set(`${this.p}:${key}`, String(ledger)); }
+  async save(key, ledger) { await this.c.set(`${this.p}:${key}`, String(ledger)); }
   async resumeFrom(key = 'default', fallback = 0) { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : fallback; }
   async load(key = 'default') { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : null; }
   async clear(key = 'default') { if (this.c.del) await this.c.del(`${this.p}:${key}`); }

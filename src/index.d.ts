@@ -711,18 +711,21 @@ export declare class PostgresEventStore {
   get(id: string): Promise<Event | null>;
   list(options?: { startLedger?: number; endLedger?: number; limit?: number; offset?: number }): Promise<Event[]>;
   resumeFrom(key?: string, fallback?: number): Promise<number>;
-  save(ledger: number, key?: string): Promise<void>;
+  save(key: string, ledger: number): Promise<void>;
+  has(id: string): Promise<boolean>; delete(id: string): Promise<void>; count(): Promise<number>; clear(): Promise<void>;
 }
 export declare class RedisCheckpointStore {
   constructor(client: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<unknown> }, prefix?: string);
-  save(ledger: number, key?: string): Promise<void>;
+  save(key: string, ledger: number): Promise<void>;
   resumeFrom(key?: string, fallback?: number): Promise<number>;
+  load(key?: string): Promise<number | null>; clear(key?: string): Promise<void>;
 }
 export declare class MongoEventStore {
   constructor(collection: any);
   put(event: Event): Promise<Event>;
   get(id: string): Promise<Event | null>;
   list(options?: { limit?: number }): Promise<Event[]>;
+  has(id: string): Promise<boolean>; delete(id: string): Promise<void>; count(): Promise<number>; clear(): Promise<void>;
 }
 export declare function createWebhookSink(options: { url: string; secret?: string; maxRetries?: number; timeoutMs?: number; fetchImpl?: typeof fetch }): (event: Event) => Promise<{ ok: true; status: number; attempts: number }>;
 export declare function shardFilters(filters?: any[]): any[][];
@@ -732,7 +735,7 @@ export declare const LedgerDivergenceMonitor: typeof ReorgMonitor;
 export declare const LedgerDivergenceMonitorError: any;
 export declare const LedgerDivergenceRecovery: any;
 export declare const LedgerDivergenceError: any;
-export declare function defineEvent<T extends Record<string, unknown>>(schema: T): T;
+export declare function defineEvent(name: string, fields: string[]): { name: string; parse(event: Event): Record<string, unknown> | null };
 export declare function normalizeAssetEvent(event: Event): Event & { asset?: string; amount?: string };
 export declare function smartResume(streamer: SorobanEventStreamer, store?: { resumeFrom(key?: string, fallback?: number): Promise<number> } | null, key?: string): Promise<{ fromLedger: number; latestLedger: number; historicalGap: boolean; gapRecovered: false; requiresManualRecovery: boolean; health: unknown }>;
 export declare function registerPlugin(name: string, fn: Function): void;
