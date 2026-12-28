@@ -701,3 +701,29 @@ export declare function exportEventStream(
   events: AsyncIterable<Event> | Iterable<Event>,
   options?: ExportOptions
 ): AsyncGenerator<string>;
+
+
+export declare class PostgresEventStore {
+  constructor(db: { query(text: string, params?: unknown[]): Promise<{ rows: any[] }>; connect?: () => Promise<any> }, options?: { table?: string });
+  init(): Promise<void>;
+  put(event: Event): Promise<Event>;
+  putWithCheckpoint(event: Event, checkpointLedger: number, key?: string): Promise<void>;
+  get(id: string): Promise<Event | null>;
+  list(options?: { startLedger?: number; endLedger?: number; limit?: number; offset?: number }): Promise<Event[]>;
+  resumeFrom(key?: string, fallback?: number): Promise<number>;
+  save(ledger: number, key?: string): Promise<void>;
+}
+export declare class RedisCheckpointStore {
+  constructor(client: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<unknown> }, prefix?: string);
+  save(ledger: number, key?: string): Promise<void>;
+  resumeFrom(key?: string, fallback?: number): Promise<number>;
+}
+export declare class MongoEventStore {
+  constructor(collection: any);
+  put(event: Event): Promise<Event>;
+  get(id: string): Promise<Event | null>;
+  list(options?: { limit?: number }): Promise<Event[]>;
+}
+export declare function createWebhookSink(options: { url: string; secret?: string; maxRetries?: number; timeoutMs?: number; fetchImpl?: typeof fetch }): (event: Event) => Promise<{ ok: true; status: number; attempts: number }>;
+export declare function shardFilters(filters?: any[]): any[][];
+export declare function prometheusMetrics(metrics: { snapshot?: () => Record<string, unknown> }): () => string;
