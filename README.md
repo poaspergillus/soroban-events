@@ -8,6 +8,27 @@
 
 Resilient, windowed event streaming and XDR decoding for Soroban RPC.
 
+## Quickstart (60 seconds)
+
+```bash
+npx soroban-events watch --network testnet
+```
+
+Or in code:
+
+```js
+import { SorobanEventStreamer, decodeSep41Event } from "soroban-events";
+
+const streamer = new SorobanEventStreamer("https://soroban-testnet.stellar.org");
+const latest = await streamer.getLatestLedger();
+
+for await (const event of streamer.stream({ startLedger: latest - 100 })) {
+  console.log(decodeSep41Event(event) ?? event.topics);
+}
+```
+
+Crash-safe, checkpointed, deduped, failover — details below.
+
 `soroban-events` provides production-oriented primitives for retrieving, decoding, processing, storing, replaying, and exporting Soroban contract events.
 
 ## Why `soroban-events` exists
