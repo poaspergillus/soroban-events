@@ -45,6 +45,7 @@ export class MemoryCheckpointStore {
 
 export class CheckpointManager {
   constructor(store, options = {}) {
+    if (store instanceof CheckpointManager) { this.store=store.store; this.defaultKey=options.defaultKey ?? store.defaultKey; return; }
     if (!store || typeof store.load !== 'function') {
       throw new TypeError(
         'checkpoint store must implement load()'

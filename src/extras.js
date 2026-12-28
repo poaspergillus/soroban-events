@@ -1,8 +1,9 @@
 import { createHmac } from 'node:crypto';
+import { encodeValue } from './store.js';
 export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch } = {}) {
   if (!url) throw new TypeError('url required');
   return async (event) => {
-    const body = JSON.stringify(event, (_, v) => typeof v === 'bigint' ? v.toString() : v);
+    const body = JSON.stringify(encodeValue(event));
     const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };
     if (secret) { const ts = String(Math.floor(Date.now()/1000)); headers['x-timestamp']=ts; headers['x-signature'] = 'sha256=' + createHmac('sha256', secret).update(ts + '.' + body).digest('hex'); }
     let err;
@@ -47,7 +48,7 @@ export class MongoEventStore {
   async clear() { await this.col.deleteMany({}); }
 }
 export function prometheusMetrics(metrics) {
-  return () => Object.entries(metrics.snapshot?.() ?? {}).map(([k, v]) => `soroban_events_${k} ${typeof v === 'number' ? v : 0}`).join('\n') + '\n';
+  return () => { const snap=metrics.snapshot?.() ?? {}; const lines=[]; const walk=(prefix,obj)=>{ for(const [k,v] of Object.entries(obj??{})) { if(typeof v==='number') lines.push(`soroban_events_${prefix}${k} ${v}`); else if(v&&typeof v==='object') walk(prefix+k+'_',v); } }; walk('',snap); return lines.join('\n')+'\n'; };
 }
 export function dedupeEvents(events) {
   const seen = new Set(); return events.filter(e => !seen.has(e.id) && seen.add(e.id));
