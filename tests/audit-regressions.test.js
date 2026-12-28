@@ -53,3 +53,9 @@ test('postgres preserves Map BigInt bytes via codec', async () => {
   await store.put(ev); const got=await store.get('x');
   assert.equal(got.value.get('a'),10n); assert.deepEqual([...got.bytes],[1,2]);
 });
+
+import { createRequire } from 'node:module';
+test('CJS require works on supported Node', () => {
+  const req=createRequire(import.meta.url); const pkg=req('../src/index.js');
+  assert.equal(typeof pkg.SorobanEventStreamer,'function');
+});
