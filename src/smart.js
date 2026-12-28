@@ -4,7 +4,7 @@ export async function smartResume(streamer, store, key = 'default') {
   let from = store ? await store.resumeFrom(key, latest) : latest;
   const health = await streamer.doctor({ checkpointLedger: from });
   if (health.gap) from = health.oldestLedger;
-  return { fromLedger: from, latestLedger: latest, gapRecovered: Boolean(health.gap), health };
+  return { fromLedger: from, latestLedger: latest, historicalGap: Boolean(health.gap), gapRecovered: false, requiresManualRecovery: Boolean(health.gap), health };
 }
 const plugins = new Map();
 export function registerPlugin(name, fn) { plugins.set(name, fn); }

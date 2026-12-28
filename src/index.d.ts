@@ -727,3 +727,17 @@ export declare class MongoEventStore {
 export declare function createWebhookSink(options: { url: string; secret?: string; maxRetries?: number; timeoutMs?: number; fetchImpl?: typeof fetch }): (event: Event) => Promise<{ ok: true; status: number; attempts: number }>;
 export declare function shardFilters(filters?: any[]): any[][];
 export declare function prometheusMetrics(metrics: { snapshot?: () => Record<string, unknown> }): () => string;
+
+export declare const LedgerDivergenceMonitor: typeof ReorgMonitor;
+export declare const LedgerDivergenceMonitorError: any;
+export declare const LedgerDivergenceRecovery: any;
+export declare const LedgerDivergenceError: any;
+export declare function defineEvent<T extends Record<string, unknown>>(schema: T): T;
+export declare function normalizeAssetEvent(event: Event): Event & { asset?: string; amount?: string };
+export declare function smartResume(streamer: SorobanEventStreamer, store?: { resumeFrom(key?: string, fallback?: number): Promise<number> } | null, key?: string): Promise<{ fromLedger: number; latestLedger: number; historicalGap: boolean; gapRecovered: false; requiresManualRecovery: boolean; health: unknown }>;
+export declare function registerPlugin(name: string, fn: Function): void;
+export declare function getPlugin(name: string): Function | undefined;
+export declare function listPlugins(): string[];
+export declare function dedupeEvents(events: Event[]): Event[];
+export declare function groupByContract(events: Event[]): Record<string, Event[]>;
+export declare function summarize(events: Event[]): { count: number; contracts: number; fromLedger: number | null; toLedger: number | null };
