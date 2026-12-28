@@ -1,3 +1,4 @@
+import { encodeValue, decodeValue } from './store.js';
 // Postgres event + checkpoint store. No bundled driver: pass a `pg` Pool/Client
 // (anything with query(text, params)). Event insert + checkpoint advance can
 // run in one transaction via putWithCheckpoint().
@@ -21,7 +22,7 @@ export class PostgresEventStore {
       `INSERT INTO ${this.#table} (id, ledger, transaction_index, operation_index, payload)
        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`,
       [String(event.id), event.ledger, event.transactionIndex ?? null,
-       event.operationIndex ?? null, JSON.stringify(event, (_, v) => typeof v === 'bigint' ? v.toString() : v)]);
+       event.operationIndex ?? null, JSON.stringify(encodeValue(event))]);
     return event;
   }
   async putWithCheckpoint(event, checkpointLedger, key = 'default') {
@@ -40,19 +41,20 @@ export class PostgresEventStore {
   }
   async get(id) {
     const r = await this.#db.query(`SELECT payload FROM ${this.#table} WHERE id=$1`, [String(id)]);
-    return r.rows[0]?.payload ?? null;
+    return r.rows[0] ? decodeValue(r.rows[0].payload) : null;
   }
   async list({ startLedger = 0, endLedger = Number.MAX_SAFE_INTEGER, limit = 1000, offset = 0 } = {}) {
     const r = await this.#db.query(
       `SELECT payload FROM ${this.#table} WHERE ledger BETWEEN $1 AND $2
        ORDER BY ledger, transaction_index, operation_index, id LIMIT $3 OFFSET $4`,
       [startLedger, endLedger, limit, offset]);
-    return r.rows.map(row => row.payload);
+    return r.rows.map(row => decodeValue(row.payload));
   }
   async has(id) { return (await this.get(id)) !== null; }
   async delete(id) { await this.#db.query(`DELETE FROM ${this.#table} WHERE id=$1`,[String(id)]); }
   async count() { const r=await this.#db.query(`SELECT COUNT(*)::int AS c FROM ${this.#table}`); return r.rows[0].c; }
   async clear() { await this.#db.query(`DELETE FROM ${this.#table}`); }
+  async load(key = 'default') { const v = await this.resumeFrom(key, null); return v; }
   async resumeFrom(key = 'default', fallback = 1) {
     const r = await this.#db.query(`SELECT ledger FROM ${this.#table}_checkpoints WHERE key=$1`, [key]);
     return r.rows[0] ? Number(r.rows[0].ledger) : fallback;

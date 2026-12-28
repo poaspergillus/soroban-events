@@ -45,3 +45,11 @@ test('webhook non-retryable attempted once', async () => {
   let calls=0; const sink=createWebhookSink({url:'http://x',maxRetries:3,fetchImpl:async()=>{calls++;return{ok:false,status:400};}});
   await assert.rejects(()=>sink({id:'1'})); assert.equal(calls,1);
 });
+
+test('postgres preserves Map BigInt bytes via codec', async () => {
+  let payload; const db={query:async(sql,params=[])=>{ if(sql.includes('INSERT INTO soroban_events (')) payload=params[4]; if(sql.includes('SELECT payload')) return {rows:[{payload:JSON.parse(payload)}]}; return {rows:[]}; }};
+  const store=new PostgresEventStore(db);
+  const ev={id:'x',ledger:1,value:new Map([['a',10n]]),bytes:new Uint8Array([1,2])};
+  await store.put(ev); const got=await store.get('x');
+  assert.equal(got.value.get('a'),10n); assert.deepEqual([...got.bytes],[1,2]);
+});
