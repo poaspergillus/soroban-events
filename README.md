@@ -399,6 +399,35 @@ const result = await streamer.checkRetention(latest - 100);
 console.log(result.retained);
 ```
 
+## Watch (live CLI)
+
+```bash
+npx soroban-events watch --network testnet --contract C...
+```
+
+Live decoded events as JSON lines. Ctrl+C to stop.
+
+## Archival history (queryEvents beta)
+
+```js
+const { events, scanStatus, complete } = await streamer.archivalQuery({
+  minLedger: 1000000, maxLedger: 2000000, limit: 100
+});
+```
+
+Requires an archival RPC endpoint; history beyond getEvents retention.
+
+## Postgres store
+
+```js
+import { PostgresEventStore } from "soroban-events";
+const store = new PostgresEventStore(pgPool);
+await store.init();
+await store.putWithCheckpoint(event, ledger + 1);
+```
+
+Bring your own `pg` pool; no bundled driver.
+
 ## Doctor (gap / lag diagnostics)
 
 ```js
