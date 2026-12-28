@@ -503,7 +503,7 @@ export class SorobanEventStreamer {
       const groups = shardFilters(filters);
       const events = [];
       for (const g of groups) { const w = await this.fetchWindow(currentStart, currentEndExclusive, g, remaining, signal); for (const e of w) events.push(e); }
-      if (groups.length > 1) events.sort((a,b)=>(a.ledger-b.ledger)||((a.transactionIndex??0)-(b.transactionIndex??0)));
+      if (groups.length > 1) events.sort((a,b)=>(a.ledger-b.ledger)||((a.transactionIndex??0)-(b.transactionIndex??0))||((a.operationIndex??0)-(b.operationIndex??0))||String(a.id).localeCompare(String(b.id)));
 
       for (const raw of events) {
         if (!raw?.id || seen.has(raw.id)) continue;

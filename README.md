@@ -78,4 +78,4 @@ MIT
 docker run --rm -v checkpoints:/data ghcr.io/poaspergillus/soroban-events doctor --rpc https://soroban-testnet.stellar.org
 ```
 
-Checkpoint volume at `/data`; `health`, `status`, `backfill` commands available.
+Volume at `/data` is for files you write there, for example backfill output or a FileCheckpointStore directory in your own script. `doctor` does not write checkpoints. `health`, `status`, `backfill` commands available.
