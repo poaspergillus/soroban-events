@@ -390,10 +390,8 @@ export class EventEngine {
           typeof options.onEvent ===
           'function'
         ) {
-          await options.onEvent(
-            event,
-            context
-          );
+          try { await options.onEvent(event, context); }
+          catch (e) { this.#handoff.forget(event); throw e; }
         }
       }
     });

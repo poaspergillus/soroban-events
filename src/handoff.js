@@ -118,6 +118,7 @@ export class EventHandoff {
     return this.#acceptUnique(event);
   }
 
+  forget(event) { if(event?.id) this.#seen.delete(event.id); }
   acceptMany(events) {
     if (!Array.isArray(events)) {
       throw new TypeError(
