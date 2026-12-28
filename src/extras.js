@@ -10,7 +10,7 @@ export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 100
       try {
         const r = await fetchImpl(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
         if (r.ok) return { ok: true, status: r.status, attempts: a + 1 };
-        if (r.status < 500 && r.status !== 429) return { ok: false, status: r.status, attempts: a + 1 };
+        if (r.status < 500 && r.status !== 429) throw new Error(`webhook ${r.status}`);
         err = new Error(`webhook ${r.status}`);
       } catch (e) { err = e; }
       if (a < maxRetries) await new Promise(r => setTimeout(r, 500 * 2 ** a));
