@@ -49,6 +49,10 @@ export class PostgresEventStore {
       [startLedger, endLedger, limit, offset]);
     return r.rows.map(row => row.payload);
   }
+  async has(id) { return (await this.get(id)) !== null; }
+  async delete(id) { await this.#db.query(`DELETE FROM ${this.#table} WHERE id=$1`,[String(id)]); }
+  async count() { const r=await this.#db.query(`SELECT COUNT(*)::int AS c FROM ${this.#table}`); return r.rows[0].c; }
+  async clear() { await this.#db.query(`DELETE FROM ${this.#table}`); }
   async resumeFrom(key = 'default', fallback = 1) {
     const r = await this.#db.query(`SELECT ledger FROM ${this.#table}_checkpoints WHERE key=$1`, [key]);
     return r.rows[0] ? Number(r.rows[0].ledger) : fallback;
