@@ -2,6 +2,15 @@
 
 All notable changes to `soroban-events` are documented here.
 
+## [3.3.2] - 2026-12-29
+
+### Fixed
+- Webhook Map loss, CheckpointManager double-wrap, Prometheus zeroes
+- EventEngine retry silent loss, Postgres docs checkpoint example
+- Bounded backfill buffering, TypeScript declarations match runtime
+- Postgres/Redis live integration CI, sample support report
+- Docker image published to GHCR
+
 ## [3.3.1] - 2026-12-29
 
 ### Added
