@@ -7,6 +7,8 @@ export function normalizeAssetEvent(event) {
     kind: d.type, from: d.from ?? null, to: d.to ?? null,
     amount: d.amount != null ? String(d.amount) : null,
     asset: d.asset ?? event.contractId,
+    ...(d.toMuxedId !== undefined ? { toMuxedId: d.toMuxedId } : {}),
+    ...(d.toMuxedAddress !== undefined ? { toMuxedAddress: d.toMuxedAddress } : {}),
     ledger: event.ledger, txHash: event.txHash, contractId: event.contractId,
   };
 }

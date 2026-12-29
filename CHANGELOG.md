@@ -2,6 +2,11 @@
 
 All notable changes to `soroban-events` are documented here.
 
+## [Unreleased]
+
+### Added
+- CAP-84 muxed contract address (`W...`) support in `decodeSep41Event()` and `normalizeAssetEvent()`, surfacing `toMuxedId` and `toMuxedAddress` for both `C...` + `to_muxed_id` SAC map payloads and direct `W...` topic addresses, with SDK 17.5 XDR fixture tests (#40).
+
 ## [3.3.1] - 2026-12-29
 
 ### Added

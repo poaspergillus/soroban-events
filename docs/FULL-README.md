@@ -145,7 +145,11 @@ for (const event of events) {
 
 **Security:** `decodeSep41Event` matches event shape only — any contract can emit a transfer-shaped event. Always verify `decoded.contractId` against your expected token contract before crediting payments.
 
-Amounts are returned as bigint strings (no precision loss). For SEP-41 transfer/mint map-form payloads, `toMuxedId` is included when present.
+Amounts are returned as bigint strings (no precision loss). For SEP-41 `transfer` and `mint` events:
+
+- When `value` is a map containing `to_muxed_id`, `toMuxedId` is included. If `to` is a valid contract address (`C...`) and `toMuxedId` is a valid unsigned 64-bit decimal integer (`0` to `18446744073709551615`), `toMuxedAddress` is also surfaced as the encoded CAP-84 `W...` muxed contract address.
+- When the `to` topic itself is a valid CAP-84 `W...` muxed contract address (decoded via `@stellar/stellar-sdk` 17.5+), `to` keeps the `W...` string, `toMuxedAddress` is set to that `W...` address, and `toMuxedId` is extracted from the address payload when `value` does not already specify `to_muxed_id`.
+- `normalizeAssetEvent` forwards `toMuxedId` and `toMuxedAddress` when present.
 
 ```js
 import { decodeEvent, decodeSep41Event } from "soroban-events";
@@ -155,7 +159,7 @@ const sep41 = decodeSep41Event(decoded);
 
 if (sep41?.type === "transfer") {
   console.log(sep41.from, "->", sep41.to, sep41.amount);
-  // sep41.toMuxedId is present when the event carried a muxed destination id
+  // sep41.toMuxedId / sep41.toMuxedAddress are set for muxed contract destinations
 }
 ```
 
