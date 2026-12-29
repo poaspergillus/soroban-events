@@ -62,7 +62,7 @@ Full guide: [docs/FULL-README.md](docs/FULL-README.md) · Examples: [examples/](
 
 If your team uses this library, sponsorship and paid support help maintain it.
 
-- Ingestion review: $400, one day, written list of loss and recovery risks and fixes.
+- Ingestion review: $400, one day, written list of loss and recovery risks and fixes. [Sample report](docs/sample-support-report.md).
 - Ingestion setup: $1,600, up to four days, events into your Postgres with a verify report.
 - Support: $400/month, up to 5 hours, reply within 2 working days.
 - Sponsorship: any amount, one-time or monthly.

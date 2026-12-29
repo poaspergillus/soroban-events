@@ -317,18 +317,16 @@ export declare class BackfillError extends Error {}
 
 export interface BackfillOptions {
   startLedger: number;
-  endLedger?: number;
+  endLedger: number;
   filters?: EventFilters[];
-  concurrency?: number;
-  windowSize?: number;
-  pipeline?: EventPipeline;
-  checkpoint?: CheckpointManager | CheckpointStore;
+  pipeline?: EventPipeline | null;
+  checkpoint?: CheckpointManager | CheckpointStore | null;
   checkpointKey?: string;
   signal?: AbortSignal;
-  onEvent?: (event: Event, context?: unknown) => unknown | Promise<unknown>;
-  handler?: (event: Event, context?: unknown) => unknown | Promise<unknown>;
-  eventStore?: EventStore;
-  [key: string]: unknown;
+  dedupe?: boolean;
+  store?: EventStore | null;
+  onProgress?: (progress: Record<string, unknown>) => unknown | Promise<unknown>;
+  onEvent: (event: Event, context?: unknown) => unknown | Promise<unknown>;
 }
 
 export declare class BackfillEngine {
@@ -337,9 +335,13 @@ export declare class BackfillEngine {
     options?: {
       concurrency?: number;
       windowSize?: number;
+      maxBufferedWindows?: number;
     }
   );
 
+  readonly concurrency: number;
+  readonly windowSize: number;
+  readonly maxBufferedWindows: number;
   run(options: BackfillOptions): Promise<Record<string, unknown>>;
 }
 
@@ -359,14 +361,12 @@ export interface ReplayOptions {
   startLedger: number;
   endLedger: number;
   filters?: EventFilters[];
-  pipeline?: EventPipeline;
-  checkpoint?: CheckpointManager | CheckpointStore;
+  pipeline?: EventPipeline | null;
+  checkpoint?: CheckpointManager | CheckpointStore | null;
   checkpointKey?: string;
   signal?: AbortSignal;
-  onEvent?: (event: Event, context?: unknown) => unknown | Promise<unknown>;
-  handler?: (event: Event, context?: unknown) => unknown | Promise<unknown>;
-  eventStore?: EventStore;
-  [key: string]: unknown;
+  store?: EventStore | null;
+  onEvent: (event: Event, context?: unknown) => unknown | Promise<unknown>;
 }
 
 export declare class EventReplay {
@@ -420,7 +420,7 @@ export declare class MemoryEventStore implements EventStore {
 }
 
 export declare class SqliteEventStore implements EventStore {
-  constructor(options?: { filename?: string } | string);
+  constructor(filename?: string);
 
   put(event: Event): Promise<Event>;
   get(id: string): Promise<Event | null>;
@@ -511,7 +511,7 @@ export declare class LiveBackfillEngine {
   );
 
   consumeLive(options: Record<string, unknown>): Promise<unknown>;
-  establishBoundary(options?: Record<string, unknown>): Promise<number>;
+  establishBoundary(): Promise<{ sequence: number; [key: string]: unknown }>;
   backfillToBoundary(options?: Record<string, unknown>): Promise<unknown>;
   commitBoundary(options?: Record<string, unknown>): Promise<unknown>;
   run(options?: Record<string, unknown>): Promise<unknown>;
@@ -536,6 +536,16 @@ export declare class ReorgMonitor {
 
 export declare class EventEngineError extends Error {}
 
+export interface EventEngineStartOptions {
+  startLedger: number;
+  filters?: EventFilters[];
+  pipeline?: EventPipeline | null;
+  onEvent?: ((event: Event, context?: unknown) => unknown | Promise<unknown>) | null;
+  onProgress?: ((progress: Record<string, unknown>) => unknown | Promise<unknown>) | null;
+  signal?: AbortSignal | null;
+  store?: EventStore | null;
+}
+
 export declare class EventEngine {
   constructor(
     streamer: SorobanEventStreamer,
@@ -543,16 +553,25 @@ export declare class EventEngine {
   );
 
   readonly streamer: SorobanEventStreamer;
-  readonly backfill: BackfillEngine;
-  readonly replay: EventReplay;
+  readonly checkpoint: CheckpointManager | null;
+  readonly checkpointKey: string;
+  readonly store: EventStore | null;
+  readonly backfillEngine: BackfillEngine;
+  readonly replayEngine: EventReplay;
   readonly recovery: ReorgRecovery;
   readonly monitor: ReorgMonitor;
   readonly handoff: EventHandoff;
+  readonly state: LifecycleState;
+  readonly signal: AbortSignal | null;
 
-  start(): Promise<unknown>;
-  stop(): Promise<unknown>;
-  reset(): Promise<unknown>;
-  backfillRun(options: BackfillOptions): Promise<Record<string, unknown>>;
+  startLifecycle(): AbortSignal;
+  start(options: EventEngineStartOptions): Promise<Record<string, unknown>>;
+  stop(): boolean;
+  reset(): this;
+  backfill(options: BackfillOptions): Promise<Record<string, unknown>>;
+  replayEvents(options: ReplayOptions): Promise<Record<string, unknown>>;
+  establishHandoff(boundaryLedger?: number | null): Promise<number>;
+  commitHandoff(boundaryLedger: number): Promise<number>;
   recover(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
   watchReorg(options?: Record<string, unknown>): Promise<unknown>;
   consume(options: ConsumeOptions): Promise<unknown>;
@@ -735,7 +754,17 @@ export declare const LedgerDivergenceMonitor: typeof ReorgMonitor;
 export declare const LedgerDivergenceMonitorError: any;
 export declare const LedgerDivergenceRecovery: any;
 export declare const LedgerDivergenceError: any;
-export declare function defineEvent(name: string, fields: string[]): { name: string; parse(event: Event): Record<string, unknown> | null };
+export interface TypedEventDefinition {
+  name: string;
+  parse(event: Event): Record<string, unknown> | null;
+}
+export declare function defineEvent(name: string, fields: string[]): TypedEventDefinition;
+export declare const sep41: {
+  transfer: TypedEventDefinition;
+  mint: TypedEventDefinition;
+  burn: TypedEventDefinition;
+  approve: TypedEventDefinition;
+};
 export declare function normalizeAssetEvent(event: Event): Event & { asset?: string; amount?: string };
 export declare function smartResume(streamer: SorobanEventStreamer, store?: { resumeFrom(key?: string, fallback?: number): Promise<number> } | null, key?: string): Promise<{ fromLedger: number; latestLedger: number; historicalGap: boolean; gapRecovered: false; requiresManualRecovery: boolean; health: unknown }>;
 export declare function registerPlugin(name: string, fn: Function): void;
