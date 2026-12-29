@@ -1,4 +1,5 @@
 import { assertEventStore } from './store.js';
+import { normalizeCheckpoint } from './checkpoint.js';
 export function orderBackfillEvents(windowResults) {
   if (!Array.isArray(windowResults)) {
     throw new TypeError(
@@ -102,6 +103,9 @@ export class BackfillEngine {
 
     this.streamer = streamer;
     this.concurrency = options.concurrency ?? 1;
+    this.maxBufferedWindows =
+      options.maxBufferedWindows ??
+      Math.max(1, this.concurrency * 2);
     this.windowSize =
       options.windowSize ??
       streamer.windowSize ??
@@ -113,6 +117,15 @@ export class BackfillEngine {
     ) {
       throw new TypeError(
         'backfill concurrency must be a positive safe integer'
+      );
+    }
+
+    if (
+      !Number.isSafeInteger(this.maxBufferedWindows) ||
+      this.maxBufferedWindows < 1
+    ) {
+      throw new TypeError(
+        'backfill maxBufferedWindows must be a positive safe integer'
       );
     }
 
@@ -172,15 +185,12 @@ export class BackfillEngine {
       );
     }
 
-    if (checkpoint != null) {
-      if (
-        typeof checkpoint.resumeFrom !== 'function' ||
-        typeof checkpoint.save !== 'function'
-      ) {
-        throw new TypeError(
-          'checkpoint must implement resumeFrom() and save()'
-        );
-      }
+    if (
+      checkpoint == null ||
+      typeof checkpoint.resumeFrom !== 'function' ||
+      typeof checkpoint.save !== 'function'
+    ) {
+      checkpoint = normalizeCheckpoint(checkpoint);
     }
 
     if (store != null) {
@@ -258,6 +268,12 @@ export class BackfillEngine {
     const effSignal = signal ? AbortSignal.any([signal, internal.signal]) : internal.signal;
     let nextDeliverIndex = 0;
     const fetched = new Map();
+    const slotWaiters = new Set();
+    const notifySlots = () => {
+      for (const wake of slotWaiters) wake();
+      slotWaiters.clear();
+    };
+    effSignal.addEventListener('abort', notifySlots, { once: true });
     let deliverChain = Promise.resolve();
     let deliverError = null;
     const deliverReady = () => {
@@ -282,6 +298,7 @@ export class BackfillEngine {
           windowsCompleted++;
           completed.add(window.index);
           nextDeliverIndex++;
+          notifySlots();
           await advanceCheckpoint();
           if (onProgress) await onProgress({ startLedger, endLedger, effectiveStart, windowsTotal: windows.length, windowsCompleted, processed, checkpointLedger: checkpoint ? (nextCheckpointIndex < windows.length ? windows[nextCheckpointIndex].startLedger : endLedger + 1) : null, currentWindow: { startLedger: window.startLedger, endLedger: window.endLedger } });
         }
@@ -330,15 +347,32 @@ export class BackfillEngine {
       deliverReady().catch(e => { deliverError ??= e; internal.abort(); });
     };
 
+    let nextFetchIndex = 0;
     const worker = async () => {
       while (true) {
         throwIfAborted(effSignal);
 
-        const window = queue.shift();
-
+        const window = queue[nextFetchIndex++];
         if (!window) return;
 
-        await processWindow(window);
+        // Backpressure: never fetch more than maxBufferedWindows
+        // ahead of ordered delivery, so a slow handler or slow
+        // earliest window cannot pile fetched windows up in memory.
+        while (
+          window.index >=
+          nextDeliverIndex + this.maxBufferedWindows
+        ) {
+          throwIfAborted(effSignal);
+          await new Promise(resolve => slotWaiters.add(resolve));
+        }
+        throwIfAborted(effSignal);
+
+        try {
+          await processWindow(window);
+        } catch (error) {
+          internal.abort();
+          throw error;
+        }
       }
     };
 

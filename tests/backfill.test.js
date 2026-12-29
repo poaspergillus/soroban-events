@@ -801,3 +801,62 @@ test('backfill rejects an invalid event store', async () => {
     TypeError
   );
 });
+
+test('backfill bounds fetched-but-undelivered windows (backpressure)', async () => {
+  let fetches = 0;
+  const streamer = {
+    async getEventsWindowed({ startLedger }) {
+      fetches++;
+      return [{ id: `${startLedger}`, ledger: startLedger }];
+    }
+  };
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const received = [];
+  const engine = new BackfillEngine(streamer, {
+    windowSize: 1, concurrency: 4, maxBufferedWindows: 2
+  });
+  const run = engine.run({
+    startLedger: 1, endLedger: 10,
+    onEvent: async event => {
+      if (event.ledger === 1) await gate;
+      received.push(event.ledger);
+    }
+  });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(fetches, 2, 'fetching must stop at the buffer bound');
+  release();
+  const result = await run;
+  assert.equal(result.processed, 10);
+  assert.deepEqual(received, [1,2,3,4,5,6,7,8,9,10]);
+});
+
+test('backfill rejects invalid maxBufferedWindows', () => {
+  assert.throws(
+    () => new BackfillEngine(
+      { getEventsWindowed: async () => [] },
+      { maxBufferedWindows: 0 }
+    ),
+    /maxBufferedWindows/
+  );
+});
+
+test('backfill accepts a raw checkpoint store', async () => {
+  const streamer = {
+    async getEventsWindowed({ startLedger }) {
+      return [{ id: `${startLedger}`, ledger: startLedger }];
+    }
+  };
+  const store = new MemoryCheckpointStore();
+  const engine = new BackfillEngine(streamer, { windowSize: 1 });
+  const first = await engine.run({
+    startLedger: 1, endLedger: 3, checkpoint: store,
+    onEvent: () => {}
+  });
+  assert.equal(first.processed, 3);
+  const second = await engine.run({
+    startLedger: 1, endLedger: 3, checkpoint: store,
+    onEvent: () => { throw new Error('must not redeliver'); }
+  });
+  assert.equal(second.skipped, true);
+});
