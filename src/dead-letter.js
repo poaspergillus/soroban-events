@@ -94,7 +94,7 @@ export class MemoryDeadLetterQueue {
 
     this.#entries.set(id, entry);
 
-    while (this.#entries.size > this.maxEntries) {
+    while (this.#entries.size > this.maxEntries) { this.overflowed=(this.overflowed??0)+1;
       const oldest = this.#entries.keys().next().value;
       this.#entries.delete(oldest);
     }
