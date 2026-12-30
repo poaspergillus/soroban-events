@@ -5,7 +5,10 @@ claims:
   - claim: "Delivery is at-least-once, handler must be idempotent"
     evidence: "src/streamer.js consume checkpoint after ledger, test/loss"
     status: tested-mock
-  - claim: "Postgres Redis Mongo webhook sharding browser archival experimental"
+  - claim: "Postgres Redis disposable service integration in CI"
+    evidence: ".github/workflows/postgres.yml"
+    status: tested-ci-service
+  - claim: "Mongo webhook sharding browser archival experimental"
     evidence: "README Status"
     status: untested-live
   - claim: "TypeScript types incomplete"
