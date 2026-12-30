@@ -757,7 +757,7 @@ export class SorobanEventStreamer {
         );
 
       try {
-        const response = signal ? await Promise.race([this.server[method](params), new Promise((_,rej)=>signal.addEventListener('abort',()=>rej(new DOMException('Operation aborted','AbortError')),{once:true}))]) : await this.server[method](params);
+        let onAbort; const response = signal ? await Promise.race([this.server[method](params), new Promise((_,rej)=>{onAbort=()=>rej(new DOMException('Operation aborted','AbortError'));signal.addEventListener('abort',onAbort,{once:true});})]).finally(()=>signal.removeEventListener('abort',onAbort)) : await this.server[method](params);
 
         stop();
 
