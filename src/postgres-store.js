@@ -26,7 +26,7 @@ export class PostgresEventStore {
     return event;
   }
   async putWithCheckpoint(event, checkpointLedger, key = 'default') {
-    const client = typeof this.#db.connect === 'function' ? await this.#db.connect() : this.#db;
+    let client = this.#db; if (typeof this.#db.connect === 'function') { const c = await this.#db.connect(); if (c && typeof c.query === 'function') client = c; }
     try {
       await client.query('BEGIN');
       const store = new PostgresEventStore(client, { table: this.#table });
@@ -46,7 +46,7 @@ export class PostgresEventStore {
   async list({ startLedger = 0, endLedger = Number.MAX_SAFE_INTEGER, limit = 1000, offset = 0 } = {}) {
     const r = await this.#db.query(
       `SELECT payload FROM ${this.#table} WHERE ledger BETWEEN $1 AND $2
-       ORDER BY ledger, transaction_index, operation_index, id LIMIT $3 OFFSET $4`,
+       ORDER BY ledger, transaction_index NULLS LAST, operation_index NULLS LAST, id LIMIT $3 OFFSET $4`,
       [startLedger, endLedger, limit, offset]);
     return r.rows.map(row => decodeValue(row.payload));
   }
@@ -54,6 +54,7 @@ export class PostgresEventStore {
   async delete(id) { await this.#db.query(`DELETE FROM ${this.#table} WHERE id=$1`,[String(id)]); }
   async count() { const r=await this.#db.query(`SELECT COUNT(*)::int AS c FROM ${this.#table}`); return r.rows[0].c; }
   async clear() { await this.#db.query(`DELETE FROM ${this.#table}`); }
+  async rewind(key, ledger) { await this.#db.query(`INSERT INTO ${this.#table}_checkpoints (key, ledger) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET ledger=EXCLUDED.ledger`,[key,ledger]); }
   async load(key = 'default') { const v = await this.resumeFrom(key, null); return v; }
   async resumeFrom(key = 'default', fallback = 1) {
     const r = await this.#db.query(`SELECT ledger FROM ${this.#table}_checkpoints WHERE key=$1`, [key]);

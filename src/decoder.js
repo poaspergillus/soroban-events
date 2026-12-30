@@ -20,7 +20,7 @@ export function unwrapScVal(scVal, options = {}) {
   if (
     typeof scVal !== 'object' ||
     scVal instanceof Uint8Array ||
-    Buffer.isBuffer(scVal) ||
+    (typeof Buffer !== 'undefined' && Buffer.isBuffer(scVal)) ||
     Array.isArray(scVal) ||
     scVal instanceof Map
   ) {
@@ -48,8 +48,8 @@ function normalizeNative(value, depth, maxDepth) {
 
   if (typeof value === 'bigint') return value.toString();
 
-  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
-    return Buffer.from(value).toString('hex');
+  if (value instanceof Uint8Array) {
+    return [...value].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
 
   if (Array.isArray(value)) {
@@ -245,8 +245,8 @@ function normalizeMuxedId(value) {
   if (typeof value === 'bigint') return value.toString();
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value === 'string') return value;
-  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
-    return Buffer.from(value).toString('hex');
+  if (value instanceof Uint8Array) {
+    return [...value].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
   return undefined;
 }
