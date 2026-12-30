@@ -36,6 +36,7 @@ export class RedisCheckpointStore {
   async resumeFrom(key = 'default', fallback = 0) { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : fallback; }
   async load(key = 'default') { const v = await this.c.get(`${this.p}:${key}`); return v ? Number(v) : null; }
   async clear(key = 'default') { if (this.c.del) await this.c.del(`${this.p}:${key}`); }
+  async rewind(key, ledger) { await this.c.set(`${this.p}:${key}`, String(ledger)); }
 }
 export class MongoEventStore {
   constructor(collection) { this.col = collection; }
