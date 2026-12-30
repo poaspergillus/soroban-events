@@ -174,12 +174,9 @@ export class LiveBackfillEngine {
       store,
       onProgress,
       onEvent: async event => {
-        const accepted =
-          await this.#handoff.accept(event);
-
-        if (!accepted) {
-          return;
-        }
+        if (event.ledger < boundaryLedger) { if (onEvent != null) await onEvent(event); return; }
+        const accepted = await this.#handoff.accept(event);
+        if (!accepted) return;
 
         if (onEvent != null) {
           await onEvent(event);
@@ -237,12 +234,9 @@ export class LiveBackfillEngine {
       checkpoint,
       checkpointKey,
       onEvent: async (event, context) => {
-        const accepted =
-          await this.#handoff.accept(event);
-
-        if (!accepted) {
-          return;
-        }
+        
+        const accepted = await this.#handoff.accept(event);
+        if (!accepted) return;
 
         if (onEvent != null) {
           await onEvent(event, context);

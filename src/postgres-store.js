@@ -53,7 +53,7 @@ export class PostgresEventStore {
   async has(id) { return (await this.get(id)) !== null; }
   async delete(id) { await this.#db.query(`DELETE FROM ${this.#table} WHERE id=$1`,[String(id)]); }
   async count() { const r=await this.#db.query(`SELECT COUNT(*)::int AS c FROM ${this.#table}`); return r.rows[0].c; }
-  async clear() { await this.#db.query(`DELETE FROM ${this.#table}`); }
+  async clear(key) { if (key) { await this.#db.query(`DELETE FROM ${this.#table}_checkpoints WHERE key=$1`,[key]); return; } await this.#db.query(`DELETE FROM ${this.#table}`); }
   async rewind(key, ledger) { await this.#db.query(`INSERT INTO ${this.#table}_checkpoints (key, ledger) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET ledger=EXCLUDED.ledger`,[key,ledger]); }
   async load(key = 'default') { const v = await this.resumeFrom(key, null); return v; }
   async resumeFrom(key = 'default', fallback = 1) {

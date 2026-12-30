@@ -69,7 +69,7 @@ test('getLedgerHistory retrieves and verifies consecutive ledgers', async () => 
   assert.deepEqual(calls, [
     {
       startLedger: 100,
-      pagination: { limit: 1000 }
+      pagination: { limit: 200 }
     }
   ]);
 });

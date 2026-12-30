@@ -252,7 +252,7 @@ export class SorobanEventStreamer {
   async getLedgerHistory({
     startLedger,
     endLedger,
-    limit = 1000,
+    limit = 200,
     signal,
     consistency = null
   } = {}) {
@@ -414,7 +414,7 @@ export class SorobanEventStreamer {
   async verifyLedgerHistory({
     startLedger,
     endLedger,
-    limit = 1000,
+    limit = 200,
     signal,
     consistency
   } = {}) {
