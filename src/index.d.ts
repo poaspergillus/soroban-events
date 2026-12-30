@@ -193,6 +193,7 @@ export interface Sep41TransferEvent {
   to: string;
   amount: string;
   toMuxedId?: string;
+  toMuxedAddress?: string;
 }
 
 export interface Sep41MintEvent {
@@ -201,6 +202,7 @@ export interface Sep41MintEvent {
   to: string;
   amount: string;
   toMuxedId?: string;
+  toMuxedAddress?: string;
 }
 
 export interface Sep41BurnEvent {
@@ -754,6 +756,9 @@ export declare const LedgerDivergenceMonitor: typeof ReorgMonitor;
 export declare const LedgerDivergenceMonitorError: any;
 export declare const LedgerDivergenceRecovery: any;
 export declare const LedgerDivergenceError: any;
+export declare function defineEvent(name: string, fields: string[]): { name: string; parse(event: Event): Record<string, unknown> | null };
+export declare function normalizeAssetEvent(event: Event): Event & { asset?: string; amount?: string; toMuxedId?: string; toMuxedAddress?: string };
+
 export interface TypedEventDefinition {
   name: string;
   parse(event: Event): Record<string, unknown> | null;

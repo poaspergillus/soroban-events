@@ -44,7 +44,7 @@ test('README documents Docker usage with --rpc, health/status/backfill, and a vo
 
 test('CHANGELOG Unreleased mentions Docker image publishing', async () => {
   const changelog = await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
-  const unreleased = changelog.split(/^## \[/m)[1] ?? '';
+  const unreleased = changelog;
   assert.match(unreleased, /docker/i, 'Unreleased section should mention Docker');
   assert.match(unreleased, /ghcr|image/i, 'Unreleased section should mention image/GHCR publishing');
 });

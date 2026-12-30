@@ -42,7 +42,7 @@ Node 22.12+ (SQLite store: 22.13+). ESM and CJS. Browser: `soroban-events/browse
 - Windowed fetch, cursor pagination, dedupe
 - Checkpoints, backfill, replay, live stream
 - Retry, failover, circuit breaker
-- SEP-41 decoding, typed events, asset normalization
+- SEP-41 decoding (including CAP-84 `W...` muxed contract addresses), typed events, asset normalization
 - SQLite / Postgres / memory stores, webhook sink
 - Archival query support and filter sharding (experimental)
 - `doctor` health/gap check, `watch` CLI
