@@ -1,4 +1,4 @@
-import { scValToNative } from '@stellar/stellar-sdk';
+import { StrKey, encodeMuxedContractAddress, scValToNative } from '@stellar/stellar-sdk';
 
 const DEFAULT_MAX_DEPTH = 50;
 
@@ -205,6 +205,41 @@ function readMapLike(value) {
   return null;
 }
 
+const MAX_UINT64 = (1n << 64n) - 1n;
+
+function isValidUint64String(value) {
+  return typeof value === 'string' && /^[0-9]+$/.test(value) && BigInt(value) <= MAX_UINT64;
+}
+
+function decodeMuxedContract(value) {
+  if (typeof value !== 'string' || !value.startsWith('W')) return null;
+  if (!StrKey.isValidMuxedContract(value)) return null;
+  const raw = StrKey.decodeMuxedContract(value);
+  if (raw.byteLength !== 40) return null;
+  const contractId = StrKey.encodeContract(raw.subarray(0, 32));
+  const id = new DataView(raw.buffer, raw.byteOffset + 32, 8).getBigUint64(0, false).toString();
+  return { contractId, id };
+}
+
+function resolveMuxedDestination(to, explicitMuxedId) {
+  const muxedTo = decodeMuxedContract(to);
+  if (muxedTo) {
+    return {
+      toMuxedId: explicitMuxedId !== undefined ? explicitMuxedId : muxedTo.id,
+      toMuxedAddress: to
+    };
+  }
+
+  const out = {};
+  if (explicitMuxedId !== undefined) {
+    out.toMuxedId = explicitMuxedId;
+    if (typeof to === 'string' && to.startsWith('C') && StrKey.isValidContract(to) && isValidUint64String(explicitMuxedId)) {
+      out.toMuxedAddress = encodeMuxedContractAddress(to, BigInt(explicitMuxedId).toString());
+    }
+  }
+  return out;
+}
+
 function normalizeMuxedId(value) {
   if (value == null) return undefined;
   if (typeof value === 'bigint') return value.toString();
@@ -315,7 +350,7 @@ export function decodeSep41Event(event, options = {}) {
         from,
         to,
         amount: amountData.amount,
-        ...(amountData.toMuxedId !== undefined ? { toMuxedId: amountData.toMuxedId } : {})
+        ...resolveMuxedDestination(to, amountData.toMuxedId)
       };
     }
     case 'mint': {
@@ -327,7 +362,7 @@ export function decodeSep41Event(event, options = {}) {
         type: 'mint',
         to,
         amount: amountData.amount,
-        ...(amountData.toMuxedId !== undefined ? { toMuxedId: amountData.toMuxedId } : {})
+        ...resolveMuxedDestination(to, amountData.toMuxedId)
       };
     }
     case 'burn': {
