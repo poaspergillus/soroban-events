@@ -65,5 +65,9 @@
   },
   "bugs": {
     "url": "https://github.com/poaspergillus/soroban-events/issues"
+  },
+  "overrides": {
+    "axios": "1.23.0",
+    "follow-redirects": "1.16.3"
   }
 }

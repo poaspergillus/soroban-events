@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { encodeValue } from './store.js';
+import { encodeValue, decodeValue } from './store.js';
 export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch } = {}) {
   if (!url) throw new TypeError('url required');
   return async (event) => {
@@ -39,11 +39,11 @@ export class RedisCheckpointStore {
 }
 export class MongoEventStore {
   constructor(collection) { this.col = collection; }
-  async put(event) { await this.col.updateOne({ _id: event.id }, { $set: event }, { upsert: true }); return event; }
-  async get(id) { return this.col.findOne({ _id: id }); }
-  async list({ limit = 100 } = {}) { return this.col.find({}).sort({ ledger: 1 }).limit(limit).toArray(); }
+  async put(event) { const doc={ledger:event.ledger,transactionIndex:event.transactionIndex??Number.MAX_SAFE_INTEGER,operationIndex:event.operationIndex??Number.MAX_SAFE_INTEGER,payload:JSON.stringify(encodeValue(event))}; await this.col.updateOne({ _id: String(event.id) }, { $set: doc }, { upsert: true }); return event; }
+  async get(id) { const d=await this.col.findOne({ _id: String(id) }); return d?.payload ? decodeValue(JSON.parse(d.payload)) : null; }
+  async list({ startLedger=1, endLedger=Number.MAX_SAFE_INTEGER, limit=1000, offset=0 }={}) { const docs=await this.col.find({ledger:{$gte:startLedger,$lte:endLedger}}).sort({ledger:1,transactionIndex:1,operationIndex:1,_id:1}).skip(offset).limit(limit).toArray(); return docs.map(d=>decodeValue(JSON.parse(d.payload))); }
   async has(id) { return (await this.get(id)) !== null; }
-  async delete(id) { await this.col.deleteOne({ _id: id }); }
+  async delete(id) { await this.col.deleteOne({ _id: String(id) }); }
   async count() { return this.col.countDocuments({}); }
   async clear() { await this.col.deleteMany({}); }
 }
