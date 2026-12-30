@@ -65,7 +65,7 @@ If your team uses this library, sponsorship and paid support help maintain it.
 - Ingestion review: $400, one day, written list of loss and recovery risks and fixes. [Sample report](docs/sample-support-report.md).
 - Ingestion setup: $1,600, up to four days, events into your Postgres with a verify report.
 - Support: $400/month, up to 5 hours, reply within 2 working days.
-- Sponsorship: any amount, one-time or monthly.
+- Sponsorship: any amount, one-time or monthly, via [GitHub Sponsors](https://github.com/sponsors/poaspergillus).
 
 Payment by Stripe link on request, or email: poloniumaspergillus@proton.me
 You host and operate everything. No contract audits, key handling, 24/7 cover or uptime guarantee. Library stays free under MIT.
