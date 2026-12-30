@@ -59,7 +59,7 @@ export class FileCheckpointStore {
     validateLedger(ledger);
     // Serialize saves per key so concurrent writers cannot both pass the
     // monotonicity check against the same previous value.
-    const run = () => this.#saveLocked(key, ledger);
+    const run = () => this.#withLock(key, () => this.#saveLocked(key, ledger));
     const queued = (this.#queues.get(key) ?? Promise.resolve()).then(run, run);
     this.#queues.set(key, queued.catch(() => {}));
     return queued;
@@ -101,6 +101,9 @@ export class FileCheckpointStore {
   async rewind(key, ledger) {
     validateKey(key);
     validateLedger(ledger);
+    return this.#withLock(key, () => this.#rewindLocked(key, ledger));
+  }
+  async #rewindLocked(key, ledger) {
 
     await fs.mkdir(this.directory, {
       recursive: true
@@ -131,6 +134,9 @@ export class FileCheckpointStore {
 
   async clear(key) {
     validateKey(key);
+    return this.#withLock(key, () => this.#clearLocked(key));
+  }
+  async #clearLocked(key) {
 
     try {
       await fs.unlink(this.#fileFor(key));
@@ -141,6 +147,15 @@ export class FileCheckpointStore {
     }
   }
 
+  async #withLock(key, fn) {
+    await fs.mkdir(this.directory, { recursive: true });
+    const lock = `${this.#fileFor(key)}.lock`;
+    for (let i=0;i<200;i++) {
+      try { await fs.mkdir(lock); break; }
+      catch(e) { if(e.code!=='EEXIST') throw e; const st=await fs.stat(lock).catch(()=>null); if(st && Date.now()-st.mtimeMs>30000) await fs.rmdir(lock).catch(()=>{}); await new Promise(r=>setTimeout(r,25)); if(i===199) throw new CheckpointError('checkpoint lock timeout'); }
+    }
+    try { return await fn(); } finally { await fs.rmdir(lock).catch(()=>{}); }
+  }
   #fileFor(key) {
     return path.join(
       this.directory,
