@@ -35,7 +35,7 @@ export function unwrapScVal(scVal, options = {}) {
     );
   } catch (error) {
     if (error instanceof ScValDepthError) throw error;
-    return parseScValDirect(scVal);
+    if (options.strict) throw error; return parseScValDirect(scVal);
   }
 }
 
