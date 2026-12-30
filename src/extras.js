@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { encodeValue, decodeValue } from './store.js';
 export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch } = {}) {
-  if (!url) throw new TypeError('url required');
+  if (!url) throw new TypeError('url required'); const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) throw new TypeError('webhook url must be http/https'); if(['169.254.169.254','metadata.google.internal'].includes(u.hostname)) throw new TypeError('webhook url blocked');
   return async (event) => {
     const body = JSON.stringify(encodeValue(event));
     const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };
