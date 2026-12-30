@@ -382,7 +382,7 @@ export class SorobanEventStreamer {
         break;
       }
 
-      if (nextCursor === cursor) {
+      if (nextCursor === cursor || (this._seenCursors ??= new Set()).has(nextCursor)) {
         throw new Error(
           'ledger pagination cursor did not advance'
         );
@@ -585,15 +585,15 @@ export class SorobanEventStreamer {
         break;
       }
 
-      if (nextCursor === cursor) {
+      if (nextCursor === cursor || (this._seenCursors ??= new Set()).has(nextCursor)) {
         throw new Error(
           `RPC pagination cursor did not advance for ledger range ${startLedger}-${endLedgerExclusive}`
         );
       }
 
-      cursor = nextCursor;
+      (this._seenCursors ??= new Set()).add(nextCursor); cursor = nextCursor;
     }
-
+    this._seenCursors = null;
     return limit === null
       ? rawEvents
       : rawEvents.slice(0, limit);
@@ -647,7 +647,7 @@ export class SorobanEventStreamer {
         break;
       }
 
-      if (nextCursor === cursor) {
+      if (nextCursor === cursor || (this._seenCursors ??= new Set()).has(nextCursor)) {
         throw new Error(
           `RPC pagination cursor did not advance for ledger range ${startLedger}-${endLedgerExclusive}`
         );
