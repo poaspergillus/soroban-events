@@ -14,6 +14,10 @@
       "types": "./src/browser.d.ts",
       "import": "./src/browser.js",
       "default": "./src/browser.js"
+    },
+    "./experimental": {
+      "import": "./src/extras.js",
+      "default": "./src/extras.js"
     }
   },
   "files": [
