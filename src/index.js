@@ -7,7 +7,7 @@ export {
 export {
   unwrapScVal,
   decodeEvent,
-  decodeSep41Event,
+  decodeSep41Event, decodeSep50Event,
   ScValDepthError
 } from './decoder.js';
 
