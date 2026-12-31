@@ -411,6 +411,10 @@ export class EventEngine {
         );
 
       if (result?.recovered) {
+        const resumeFrom = result.recovery?.resumeFrom ?? result.recovery?.rewindTo;
+        if (Number.isSafeInteger(resumeFrom) && typeof this.#handoff.rewind === 'function') {
+          this.#handoff.rewind(resumeFrom);
+        }
         this.#metrics.increment(
           'engine_reorg_recoveries'
         );
@@ -447,7 +451,13 @@ export class EventEngine {
     return this.#monitor.monitor({
       getExpected,
       onCheck,
-      onRecovery,
+      onRecovery: async (recovery, check) => {
+        const resumeFrom = recovery?.resumeFrom ?? recovery?.rewindTo;
+        if (Number.isSafeInteger(resumeFrom) && typeof this.#handoff.rewind === 'function') {
+          this.#handoff.rewind(resumeFrom);
+        }
+        if (onRecovery) await onRecovery(recovery, check);
+      },
       signal,
       stopOnRecovery
     });
@@ -505,6 +515,7 @@ export class EventEngine {
 
       const liveResult =
         await this.consume({
+          startLedger: boundary + 1,
           filters,
           signal: effectiveSignal,
           onEvent
