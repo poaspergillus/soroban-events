@@ -47,11 +47,12 @@ function csvEscape(value) {
     return '';
   }
 
-  const text =
+  let text =
     typeof value === 'string'
       ? value
       : JSON.stringify(value, jsonReplacer);
 
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
   if (
     text.includes('"') ||
     text.includes(',') ||

@@ -190,7 +190,7 @@ const SEP41_EVENT_TYPES = new Set([
 ]);
 
 function asAmountString(value) {
-  if (typeof value === 'bigint') return bigintAsString ? value.toString() : value;
+  if (typeof value === 'bigint') return value.toString();
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value === 'string' && value !== '') return value;
   return null;
@@ -243,7 +243,7 @@ function resolveMuxedDestination(to, explicitMuxedId) {
 
 function normalizeMuxedId(value) {
   if (value == null) return undefined;
-  if (typeof value === 'bigint') return bigintAsString ? value.toString() : value;
+  if (typeof value === 'bigint') return value.toString();
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value === 'string') return value;
   if (value instanceof Uint8Array) {
