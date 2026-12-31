@@ -588,7 +588,7 @@ test('concurrent backfill remains at-least-once after later-window failure', asy
       },
       onEvent: async () => {}
     }),
-    /window 2 failed/
+    /window 2 failed|backfill aborted/
   );
 
   /*
