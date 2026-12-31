@@ -1,5 +1,5 @@
 import {
-  assertCheckpointStore
+  assertCheckpointStore, CheckpointManager
 } from './checkpoint.js';
 
 function validateKey(key) {
@@ -154,7 +154,7 @@ export class EventHandoff {
     if (this.#checkpoint) {
       // CheckpointManager.save(ledger, key); raw store
       // save(key, ledger). Detect by resumeFrom().
-      if (typeof this.#checkpoint.resumeFrom === 'function') {
+      if (this.#checkpoint instanceof CheckpointManager) {
         await this.#checkpoint.save(ledger, this.#checkpointKey);
       } else {
         await this.#checkpoint.save(this.#checkpointKey, ledger);
