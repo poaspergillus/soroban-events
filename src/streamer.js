@@ -381,7 +381,7 @@ export class SorobanEventStreamer {
         );
       }
 
-      cursor = nextCursor;
+      (this._seenCursors ??= new Set()).add(nextCursor); cursor = nextCursor;
 
       if (
         Number.isSafeInteger(last?.sequence)
@@ -646,7 +646,7 @@ export class SorobanEventStreamer {
         );
       }
 
-      cursor = nextCursor;
+      (this._seenCursors ??= new Set()).add(nextCursor); cursor = nextCursor;
     }
 
     return newest;

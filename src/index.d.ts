@@ -459,8 +459,8 @@ export declare function isLedgerMetadata(
 export declare class LedgerConsistencyTracker {
   constructor(options?: Record<string, unknown>);
 
-  observe(ledger: LedgerMetadataInput): LedgerMetadataInput;
-  observeMany(ledgers: LedgerMetadataInput[]): LedgerMetadataInput[];
+  observe(ledger: LedgerMetadataInput): Record<string, unknown>;
+  observeMany(ledgers: LedgerMetadataInput[]): Record<string, unknown>[];
   assertCurrent(sequence: number, hash?: string | null): boolean;
   reset(): void;
 }
@@ -586,7 +586,7 @@ export declare class LifecycleController {
   readonly signal: AbortSignal | null;
 
   start(): AbortSignal;
-  stop(): void;
+  stop(): boolean;
   reset(): this;
 }
 
@@ -731,13 +731,13 @@ export declare class PostgresEventStore {
   list(options?: { startLedger?: number; endLedger?: number; limit?: number; offset?: number }): Promise<Event[]>;
   resumeFrom(key?: string, fallback?: number): Promise<number>;
   save(key: string, ledger: number): Promise<void>;
-  has(id: string): Promise<boolean>; delete(id: string): Promise<void>; count(): Promise<number>; clear(): Promise<void>;
+  has(id: string): Promise<boolean>; delete(id: string): Promise<void>; count(): Promise<number>; clear(key?: string): Promise<void>; load(key?: string): Promise<number | null>; rewind(key: string, ledger: number): Promise<void>; deleteRange(start: number, end: number): Promise<void>;
 }
 export declare class RedisCheckpointStore {
   constructor(client: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<unknown> }, prefix?: string);
   save(key: string, ledger: number): Promise<void>;
   resumeFrom(key?: string, fallback?: number): Promise<number>;
-  load(key?: string): Promise<number | null>; clear(key?: string): Promise<void>;
+  load(key?: string): Promise<number | null>; clear(key?: string): Promise<void>; rewind(key: string, ledger: number): Promise<void>;
 }
 export declare class MongoEventStore {
   constructor(collection: any);
@@ -746,7 +746,7 @@ export declare class MongoEventStore {
   list(options?: { limit?: number }): Promise<Event[]>;
   has(id: string): Promise<boolean>; delete(id: string): Promise<void>; count(): Promise<number>; clear(): Promise<void>;
 }
-export declare function createWebhookSink(options: { url: string; secret?: string; maxRetries?: number; timeoutMs?: number; fetchImpl?: typeof fetch }): (event: Event) => Promise<{ ok: true; status: number; attempts: number }>;
+export declare function createWebhookSink(options: { url: string; secret?: string; maxRetries?: number; timeoutMs?: number; fetchImpl?: typeof fetch; allowPrivate?: boolean }): (event: Event) => Promise<{ ok: true; status: number; attempts: number }>;
 export declare function shardFilters(filters?: any[]): any[][];
 export declare function prometheusMetrics(metrics: { snapshot?: () => Record<string, unknown> }): () => string;
 
@@ -767,6 +767,7 @@ export declare const sep41: {
   mint: TypedEventDefinition;
   burn: TypedEventDefinition;
   approve: TypedEventDefinition;
+  clawback: TypedEventDefinition;
 };
 export declare function normalizeAssetEvent(event: Event): Event & { asset?: string; amount?: string };
 export declare function smartResume(streamer: SorobanEventStreamer, store?: { resumeFrom(key?: string, fallback?: number): Promise<number> } | null, key?: string): Promise<{ fromLedger: number; latestLedger: number; historicalGap: boolean; gapRecovered: false; requiresManualRecovery: boolean; health: unknown }>;

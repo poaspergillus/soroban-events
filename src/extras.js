@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { encodeValue, decodeValue } from './store.js';
 export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch, allowPrivate = false } = {}) {
-  if (!url) throw new TypeError('url required'); const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) throw new TypeError('webhook url must be http/https'); const h=u.hostname.toLowerCase(); const priv=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[?::1\]?|\[?fe80:)/.test(h)||h==='metadata.google.internal'; if(priv && !allowPrivate) throw new TypeError('webhook url blocked');
+  if (!url) throw new TypeError('url required'); const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) throw new TypeError('webhook url must be http/https'); const h=u.hostname.toLowerCase(); const priv=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[?::1\]?|\[?fe80:|\[?f[cd][0-9a-f]{2}:)/.test(h)||h==='metadata.google.internal'; if(priv && !allowPrivate) throw new TypeError('webhook url blocked');
   return async (event) => {
     const body = JSON.stringify(encodeValue(event));
     const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };

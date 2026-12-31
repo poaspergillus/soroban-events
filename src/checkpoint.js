@@ -169,13 +169,7 @@ function validateLedger(ledger) {
 
 export function normalizeCheckpoint(value) {
   if (value == null) return null;
-  if (
-    typeof value.resumeFrom === 'function' &&
-    typeof value.rewind === 'function' &&
-    typeof value.save === 'function'
-  ) {
-    return value; // CheckpointManager-shaped
-  }
+  if (value instanceof CheckpointManager) return value;
   if (isCheckpointStore(value)) {
     return new CheckpointManager(value);
   }
