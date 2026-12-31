@@ -54,3 +54,14 @@ test('package requires the Node runtime supported by the Stellar SDK', async () 
   const pkg = JSON.parse(await readFile('package.json', 'utf8'));
   assert.equal(pkg.engines.node, '>=22.12.0');
 });
+
+test('TypeScript consumer fixture compiles', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  try {
+    await promisify(execFile)('npx', ['-y','-p','typescript','tsc','--noEmit','--strict','--module','nodenext','--moduleResolution','nodenext','--target','es2022','tests/fixtures/consumer.ts'], { timeout: 120000 });
+  } catch (e) {
+    if (e.code === 'ENOENT') return;
+    throw e;
+  }
+});
