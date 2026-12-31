@@ -160,11 +160,8 @@ test('ReorgMonitor reports expected ledger outside lookback', async () => {
       }
     });
 
-  assert.equal(
-    result.reorg,
-    false
-  );
-
+  assert.equal(result.reorg, null);
+  assert.equal(result.status, 'unknown');
   assert.equal(
     result.reason,
     'expected-ledger-outside-window'
