@@ -368,6 +368,8 @@ export class EventEngine {
         this.#lifecycle.signal
     } = options;
 
+    const handler = options.onEvent ?? options.handler;
+    if (typeof handler !== 'function') throw new TypeError('onEvent or handler is required');
     return this.#streamer.consume({
       ...options,
       checkpoint,
@@ -386,13 +388,10 @@ export class EventEngine {
           return;
         }
 
-        if (
-          typeof options.onEvent ===
-          'function'
-        ) {
-          try { await options.onEvent(event, context); }
-          catch (e) { this.#handoff.forget(event); throw e; }
-        }
+        try {
+          if (options.store ?? this.#store) await (options.store ?? this.#store).put(event);
+          await handler(event, context);
+        } catch (e) { this.#handoff.forget(event); throw e; }
       }
     });
   }
@@ -452,7 +451,7 @@ export class EventEngine {
       getExpected,
       onCheck,
       onRecovery: async (recovery, check) => {
-        const resumeFrom = recovery?.resumeFrom ?? recovery?.rewindTo;
+        const rd = recovery?.recovery ?? recovery; const resumeFrom = rd?.resumeFrom ?? rd?.rewindTo;
         if (Number.isSafeInteger(resumeFrom) && typeof this.#handoff.rewind === 'function') {
           this.#handoff.rewind(resumeFrom);
         }
@@ -477,8 +476,7 @@ export class EventEngine {
     const lifecycleSignal =
       this.#lifecycle.start();
 
-    const effectiveSignal =
-      signal ?? lifecycleSignal;
+    const effectiveSignal = signal ? AbortSignal.any([signal, lifecycleSignal]) : lifecycleSignal;
 
     try {
       const latest =
@@ -517,10 +515,13 @@ export class EventEngine {
         await this.consume({
           startLedger: boundary + 1,
           filters,
+          pipeline,
+          store,
           signal: effectiveSignal,
-          onEvent
+          onEvent: onEvent ?? (async () => {})
         });
 
+      if (this.#lifecycle.state === 'running') this.#lifecycle.stop();
       return {
         boundaryLedger: boundary,
         backfill: backfillResult,

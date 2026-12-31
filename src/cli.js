@@ -374,7 +374,7 @@ program
     for await (const event of streamer.stream({
       startLedger: latest, filters, signal: controller.signal
     })) {
-      const decoded = decodeEvent(event);
+      const decoded = event;
       const sep41 = decodeSep41Event(decoded);
       console.log(JSON.stringify(sep41 ?? decoded));
     }
