@@ -188,7 +188,7 @@ export function createEventQuery(store) {
   }
 
   return async (options = {}) => {
-    const events = await store.list({ limit: Number.MAX_SAFE_INTEGER });
+    const events = await store.list({ startLedger: options.startLedger ?? options.fromLedger ?? 1, endLedger: options.endLedger ?? options.toLedger ?? Number.MAX_SAFE_INTEGER, limit: Number.MAX_SAFE_INTEGER });
     return queryEvents(events, options);
   };
 }

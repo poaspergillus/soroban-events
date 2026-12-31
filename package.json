@@ -11,7 +11,7 @@
       "default": "./src/index.js"
     },
     "./browser": {
-      "types": "./src/index.d.ts",
+      "types": "./src/browser.d.ts",
       "import": "./src/browser.js",
       "default": "./src/browser.js"
     }
