@@ -112,7 +112,7 @@ export class SorobanEventStreamer {
   }
 
   async getHealth() {
-    const health = await this.server.getHealth();
+    const health = await this.requestWithRetry(undefined, undefined, 'getHealth');
 
     return {
       status: health?.status ?? null,
@@ -222,14 +222,7 @@ export class SorobanEventStreamer {
   }
 
   async getLatestLedger(options = {}) {
-    let response;
-    for (let attempt = 0; ; attempt++) {
-      try { response = await this.server.getLatestLedger(); break; }
-      catch (error) {
-        if (classifyError(error) === 'fatal' || attempt >= this.maxRetries) throw error;
-        await sleep(Math.min(this.retryMaxMs, this.retryBaseMs * 2 ** attempt));
-      }
-    }
+    const response = await this.requestWithRetry(undefined, options?.signal, 'getLatestLedger');
 
     if (options?.metadata === true) {
       return {
