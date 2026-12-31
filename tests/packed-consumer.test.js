@@ -11,7 +11,7 @@ function run(command, args, cwd, extraEnv = {}) {
   const result = spawnSync(command, args, {
     cwd,
     env: { ...process.env, ...extraEnv },
-    encoding: "utf8", shell: process.platform === "win32",
+    encoding: "utf8", shell: process.platform === "win32" && command.endsWith(".cmd"),
     stdio: ["ignore", "pipe", "pipe"],
   });
 
