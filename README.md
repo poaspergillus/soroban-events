@@ -55,6 +55,8 @@ Node 22.12+ (SQLite store: 22.13+). ESM and CJS. Browser: `soroban-events/browse
 - TypeScript types do not cover every API.
 - In-memory dedupe keeps last 50,000 ids. Use a durable store keyed by id for uniqueness, handlers must be idempotent.
 - CLI verify range is [from, to), backfill end is inclusive.
+- File checkpoint store is single-writer. Do not share one file across processes.
+- Experimental stores also available via `soroban-events/experimental`.
 
 ## Docs
 
