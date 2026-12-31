@@ -28,7 +28,7 @@
 
 **What the library already does:** `classifyError()` classifies the error as `'rate-limit'`. `requestWithRetry()` counts `rpc_rate_limits`, increases `rateLimitDelayMs` when `adaptiveRateLimit` is enabled, and retries with exponential backoff and jitter up to `maxRetries` times. Once a request succeeds, it reduces `rateLimitDelayMs` by half. (`src/streamer.js`, `classifyError()`, `requestWithRetry()`)
 
-**What to change:** Set `adaptiveRateLimit: true` in the `SorobanEventStreamer` options, and adjust `retryBaseMs`, `retryMaxMs`, `retryJitter`, or `maxRetries` to fit your RPC endpoint's rate limits. (`README.md`, "Adaptive retry"; `src/streamer.js`, `SorobanEventStreamer` constructor)
+**What to change:** Set `adaptiveRateLimit: true` in the `SorobanEventStreamer` options, and adjust `retryBaseMs`, `retryMaxMs`, `retryJitter`, or `maxRetries` to fit your RPC endpoint's rate limits. (`docs/FULL-README.md`, "Adaptive retry"; `src/streamer.js`, `SorobanEventStreamer` constructor)
 
 ### RPC circuit breaker is open
 
@@ -38,7 +38,7 @@
 
 **What the library already does:** `recordRpcFailure()` increments the failure count and opens the circuit when it reaches the threshold. `requestWithRetry()` then rejects new requests until `circuitOpen()` sees the cooldown `circuitBreakerCooldownMs` (default 30000 ms) elapse. `recordRpcSuccess()` clears the failure count and the open state on a successful request. (`src/streamer.js`, `recordRpcFailure()`, `circuitOpen()`, `recordRpcSuccess()`, `requestWithRetry()`)
 
-**What to change:** Check that the configured RPC endpoint is available, and adjust `circuitBreakerThreshold` and `circuitBreakerCooldownMs` in the `SorobanEventStreamer` options. (`README.md`, "Circuit breaker"; `src/streamer.js`, `SorobanEventStreamer` constructor, `recordRpcFailure()`, `circuitOpen()`)
+**What to change:** Check that the configured RPC endpoint is available, and adjust `circuitBreakerThreshold` and `circuitBreakerCooldownMs` in the `SorobanEventStreamer` options. (`docs/FULL-README.md`, "Circuit breaker"; `src/streamer.js`, `SorobanEventStreamer` constructor, `recordRpcFailure()`, `circuitOpen()`)
 
 ### Failover endpoint exhaustion
 
@@ -48,7 +48,7 @@
 
 **What the library already does:** `this.rpcUrls` contains `rpcUrl` and `...(options.failoverRpcUrls || [])`; `switchRpc()` updates `this.rpcIndex` and calls `this.metrics.counter('rpc_failovers')`; `requestWithRetry()` calls `this.switchRpc()` when `kind === 'transient' && endpointsTried < this.rpcUrls.length - 1`, otherwise `throw lastError`. (`src/streamer.js`, `SorobanEventStreamer` constructor, `switchRpc()`, `requestWithRetry()`)
 
-**What to change:** Configure `failoverRpcUrls` in the `SorobanEventStreamer` options. The streamer can rotate through configured RPC endpoints when transient failures exhaust retry attempts. (`README.md`, "RPC failover"; `src/streamer.js`, `SorobanEventStreamer` constructor)
+**What to change:** Configure `failoverRpcUrls` in the `SorobanEventStreamer` options. The streamer can rotate through configured RPC endpoints when transient failures exhaust retry attempts. (`docs/FULL-README.md`, "RPC failover"; `src/streamer.js`, `SorobanEventStreamer` constructor)
 
 ### RPC retention window exceeded / startLedger too old
 
@@ -58,7 +58,7 @@
 
 **What the library already does:** `getHealth()` returns `status`, `latestLedger`, `oldestLedger`, `ledgerRetentionWindow`; `checkRetention()` throws `TypeError('startLedger must be a positive safe integer')` for an invalid `startLedger`, otherwise returns `retained`, `startLedger`, `oldestLedger`, `latestLedger`, `ledgerRetentionWindow`. (`src/streamer.js`, `getHealth()`, `checkRetention()`)
 
-**What to change:** Use `getHealth()` to view `ledgerRetentionWindow` and `oldestLedger`, then use `checkRetention()` to check `retained`. (`README.md`, "RPC health"; `src/streamer.js`, `getHealth()`, `checkRetention()`)
+**What to change:** Use `getHealth()` to view `ledgerRetentionWindow` and `oldestLedger`, then use `checkRetention()` to check `retained`. (`docs/FULL-README.md`, "RPC health"; `src/streamer.js`, `getHealth()`, `checkRetention()`)
 
 ### Aborted operations (AbortError)
 
@@ -68,4 +68,4 @@
 
 **What the library already does:** `getEventsWindowed()`, `fetchWindow()`, `fetchWindowNewest()`, `requestWithRetry()` check `signal?.aborted` and throw `DOMException('Operation aborted', 'AbortError')`. (`src/streamer.js`, `getEventsWindowed()`, `fetchWindow()`, `fetchWindowNewest()`, `requestWithRetry()`)
 
-**What to change:** The README shows `new AbortController()`, `signal: controller.signal`, and `controller.abort()`. (`README.md`, "Streaming"; `src/streamer.js`, `getEventsWindowed()`, `fetchWindow()`, `fetchWindowNewest()`, `requestWithRetry()`)
+**What to change:** The README shows `new AbortController()`, `signal: controller.signal`, and `controller.abort()`. (`docs/FULL-README.md`, "Streaming"; `src/streamer.js`, `getEventsWindowed()`, `fetchWindow()`, `fetchWindowNewest()`, `requestWithRetry()`)
