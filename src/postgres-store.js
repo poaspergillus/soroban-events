@@ -20,7 +20,7 @@ export class PostgresEventStore {
   async put(event) {
     await this.#db.query(
       `INSERT INTO ${this.#table} (id, ledger, transaction_index, operation_index, payload)
-       VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`,
+       VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO UPDATE SET ledger=EXCLUDED.ledger, transaction_index=EXCLUDED.transaction_index, operation_index=EXCLUDED.operation_index, payload=EXCLUDED.payload`,
       [String(event.id), event.ledger, event.transactionIndex ?? null,
        event.operationIndex ?? null, JSON.stringify(encodeValue(event))]);
     return event;
