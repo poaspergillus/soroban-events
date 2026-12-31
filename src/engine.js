@@ -389,8 +389,8 @@ export class EventEngine {
         }
 
         try {
-          if (options.store ?? this.#store) await (options.store ?? this.#store).put(event);
           await handler(event, context);
+          if (options.store ?? this.#store) await (options.store ?? this.#store).put(event);
         } catch (e) { this.#handoff.forget(event); throw e; }
       }
     });
