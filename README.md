@@ -53,6 +53,8 @@ Node 22.12+ (SQLite store: 22.13+). ESM and CJS. Browser: `soroban-events/browse
 - RPC history is limited. Events older than it can be missed.
 - Postgres, Redis, MongoDB, webhook, sharding, browser and archival features are experimental and not tested against live services.
 - TypeScript types do not cover every API.
+- In-memory dedupe keeps last 50,000 ids. Use a durable store keyed by id for uniqueness, handlers must be idempotent.
+- CLI verify range is [from, to), backfill end is inclusive.
 
 ## Docs
 
