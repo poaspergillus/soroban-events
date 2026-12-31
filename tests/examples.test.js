@@ -54,7 +54,7 @@ test('every example import resolves to a real export', async () => {
 
 test('every example passes a syntax check', async () => {
   for (const file of await exampleFiles()) {
-    const path = new URL(file, examplesDir).pathname;
+    const { fileURLToPath } = await import('node:url'); const path = fileURLToPath(new URL(file, examplesDir));
     await execFileAsync(process.execPath, ['--check', path]);
   }
 });
