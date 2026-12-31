@@ -15,6 +15,7 @@ export async function smartResume(streamer, store, key = "default") {
 }
 const plugins = new Map();
 export function registerPlugin(name, fn) {
+  if (!name || typeof fn !== 'function') throw new TypeError('plugin name and function required');
   plugins.set(name, fn);
 }
 export function getPlugin(name) {
