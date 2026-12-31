@@ -25,6 +25,9 @@ function jsonReplacer(_key, value) {
     return value.toString();
   }
 
+  if (value instanceof Map) {
+    return Object.fromEntries(value);
+  }
   if (value instanceof Uint8Array) {
     return Buffer.from(value).toString('hex');
   }
@@ -104,7 +107,7 @@ export function createExporter(options = {}) {
     format,
 
     header() {
-      return format === 'csv'
+      return format === 'csv' && options.includeHeader !== false
         ? columns.map(csvEscape).join(',')
         : null;
     },

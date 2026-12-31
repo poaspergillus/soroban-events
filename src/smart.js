@@ -2,7 +2,7 @@
 export async function smartResume(streamer, store, key = 'default') {
   const latest = await streamer.getLatestLedger();
   let from = store ? await store.resumeFrom(key, latest) : latest;
-  const health = await streamer.doctor({ checkpointLedger: from });
+  const health = await streamer.doctor({ checkpointLedger: from - 1 });
   if (health.gap) from = health.oldestLedger;
   return { fromLedger: from, latestLedger: latest, historicalGap: Boolean(health.gap), gapRecovered: false, requiresManualRecovery: Boolean(health.gap), health };
 }
