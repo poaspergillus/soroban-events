@@ -24,14 +24,15 @@ export function unwrapScVal(scVal, options = {}) {
     Array.isArray(scVal) ||
     scVal instanceof Map
   ) {
-    return normalizeNative(scVal, 0, maxDepth);
+    return normalizeNative(scVal, 0, maxDepth, options.bigintAsString !== false);
   }
 
   try {
     return normalizeNative(
       scValToNative(scVal),
       0,
-      maxDepth
+      maxDepth,
+      options.bigintAsString !== false
     );
   } catch (error) {
     if (error instanceof ScValDepthError) throw error;
@@ -39,28 +40,28 @@ export function unwrapScVal(scVal, options = {}) {
   }
 }
 
-function normalizeNative(value, depth, maxDepth) {
+function normalizeNative(value, depth, maxDepth, bigintAsString = true) {
   if (depth > maxDepth) {
     throw new ScValDepthError(maxDepth);
   }
 
   if (value === null || value === undefined) return null;
 
-  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'bigint') return bigintAsString ? value.toString() : value;
 
   if (value instanceof Uint8Array) {
     return [...value].map(b=>b.toString(16).padStart(2,'0')).join('');
   }
 
   if (Array.isArray(value)) {
-    return value.map(v => normalizeNative(v, depth + 1, maxDepth));
+    return value.map(v => normalizeNative(v, depth + 1, maxDepth, bigintAsString));
   }
 
   if (value instanceof Map) {
     return new Map(
       [...value.entries()].map(([k, v]) => [
-        normalizeNative(k, depth + 1, maxDepth),
-        normalizeNative(v, depth + 1, maxDepth)
+        normalizeNative(k, depth + 1, maxDepth, bigintAsString),
+        normalizeNative(v, depth + 1, maxDepth, bigintAsString)
       ])
     );
   }
@@ -69,7 +70,7 @@ function normalizeNative(value, depth, maxDepth) {
     const result = Object.create(null);
 
     for (const [key, val] of Object.entries(value)) {
-      result[key] = normalizeNative(val, depth + 1, maxDepth);
+      result[key] = normalizeNative(val, depth + 1, maxDepth, bigintAsString);
     }
 
     return result;
@@ -189,7 +190,7 @@ const SEP41_EVENT_TYPES = new Set([
 ]);
 
 function asAmountString(value) {
-  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'bigint') return bigintAsString ? value.toString() : value;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value === 'string' && value !== '') return value;
   return null;
@@ -242,7 +243,7 @@ function resolveMuxedDestination(to, explicitMuxedId) {
 
 function normalizeMuxedId(value) {
   if (value == null) return undefined;
-  if (typeof value === 'bigint') return value.toString();
+  if (typeof value === 'bigint') return bigintAsString ? value.toString() : value;
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value === 'string') return value;
   if (value instanceof Uint8Array) {
