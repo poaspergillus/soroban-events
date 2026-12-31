@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+const METADATA_XDR = readFileSync(new URL('./metadata.xdr.txt', import.meta.url), 'utf8').trim();
 import http from 'node:http';
 export const rng = a => () => {
   a = (a + 0x6D2B79F5) | 0;
@@ -41,7 +43,7 @@ export async function startMock(seed, faultRate = 0.5) {
     }
     if (method === 'getHealth') return send({result:
       {status: 'healthy', oldestLedger: START, latestLedger: LATEST}});
-    if (method === 'getLatestLedger') return send({result: {id:'mock',protocolVersion:30,sequence:LATEST,closeTime:'0'}});
+    if (method === 'getLatestLedger') return send({result: {id:'8280f7417b840601322a57db65026eb94c1dcadebebe7ce672f23ea1773589dd',protocolVersion:30,sequence:LATEST,closeTime:'0',headerXdr:'AAAAHl/IirejBWRI2LcQqzW0c1ThxykpzHpIW2ov9ycNiasdCS+2QhFfYIu0AB7uPj/xEPzNjvQ5oZp8kUrQV0Q9xrsAAAAAazK0OwAAAAAAAAADAAABor4QCAkAAAAAqCTNGLyddQZNKZpbW6ykO8OqLzJpOBU9jC+btctt8DMAAABAn95/LfDXtUnH4VRQ+vbYzUk2E9HZHditl+6gqQ52pNyJmgbfZhXj45ACBT19uILqcB+OpB/v1QtB0qd1suAgC9SmRmk+xgCclIFNsh/lwqCVuJ9K590L7QzQDpGorlHnhf9kjNnlYtNOJtzpI1fXUdOUhREfOb3U7LExnZfq5KQAYxB2DeC2s6dkAAAAAHUM3gYvPQAAAAAAAAAAABbO5gAAAGQATEtAAAAAyHXsXQyj4Le+krD++STk80oBWVh4MEyEUjrQ32Aq0/L4WbsgDo7SMXNDr7tVlkGGyZmm57wNFN1iNGEIfuNhaQgD2zPe/PVATW3DL5/vTBKyb6hXOAar/tMhJZ+D625Z39agLr30gwHyZqrZeJzjR4hxJnYj1fqpC48clitFun9VAAAAAA==',metadataXdr: METADATA_XDR}});
     const {cursor} = params.pagination ?? {};
     const limit = params.pagination?.limit ?? 100;
     const from = cursor ? Number(BigInt(cursor.split('-')[0]) >> 32n)
