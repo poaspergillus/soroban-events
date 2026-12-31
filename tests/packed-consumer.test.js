@@ -11,7 +11,7 @@ function run(command, args, cwd, extraEnv = {}) {
   const result = spawnSync(command, args, {
     cwd,
     env: { ...process.env, ...extraEnv },
-    encoding: "utf8",
+    encoding: "utf8", shell: process.platform === "win32",
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -33,7 +33,7 @@ test("packed package installs and works from a clean consumer", async () => {
 
   try {
     const packJson = run(
-      "npm",
+      process.platform === "win32" ? "npm.cmd" : "npm",
       ["pack", "--json", "--ignore-scripts"],
       ROOT
     );
@@ -46,7 +46,7 @@ test("packed package installs and works from a clean consumer", async () => {
     const tarball = join(ROOT, packed[0].filename);
 
     run(
-      "npm",
+      process.platform === "win32" ? "npm.cmd" : "npm",
       [
         "install",
         "--ignore-scripts",
@@ -129,7 +129,7 @@ test("packed package installs and works from a clean consumer", async () => {
     const cliResult = spawnSync(cli, ["--help"], {
       cwd: tempRoot,
       env: process.env,
-      encoding: "utf8",
+      encoding: "utf8", shell: process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"],
     });
 
