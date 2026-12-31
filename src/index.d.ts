@@ -461,7 +461,7 @@ export declare class LedgerConsistencyTracker {
 
   observe(ledger: LedgerMetadataInput): LedgerMetadataInput;
   observeMany(ledgers: LedgerMetadataInput[]): LedgerMetadataInput[];
-  assertCurrent(ledger: LedgerMetadataInput): boolean;
+  assertCurrent(sequence: number, hash?: string | null): boolean;
   reset(): void;
 }
 
@@ -473,13 +473,11 @@ export declare class Metrics {
   counter(name: string, value?: number): void;
   getCounter(name: string): number;
   increment(name: string, value?: number): void;
-  decrement(name: string, value?: number): void;
   setGauge(name: string, value: number): void;
   addGauge(name: string, value: number): void;
   gauge(name: string, value: number): void;
   observe(name: string, value: number): void;
-  histogram(name: string, value: number): void;
-  timer(name: string, value: number): void;
+  timer(name: string): () => number;
   time<T>(name: string, fn: () => T | Promise<T>): Promise<T>;
   snapshot(): Record<string, unknown>;
   toPrometheus(options?: Record<string, unknown>): string;
@@ -532,7 +530,7 @@ export declare class ReorgMonitor {
   );
 
   check(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
-  verifyExpected(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  monitor(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
   checkAndRecover(options?: Record<string, unknown>): Promise<Record<string, unknown>>;
 }
 
