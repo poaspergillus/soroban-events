@@ -64,3 +64,6 @@ Installed from npm, the same commands are available as
 `npx soroban-events <command>`.
 
 - `doctor-sep41-demo.mjs` — doctor gap/lag report plus live SEP-41 transfer decoding.
+
+- `metrics-prometheus.mjs` — Prometheus /metrics endpoint.
+- `custom-store.mjs` — minimal custom EventStore.
