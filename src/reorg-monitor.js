@@ -126,7 +126,8 @@ export class ReorgMonitor {
     const ledgers = Array.isArray(history) ? history : history?.ledgers ?? [];
     if (!ledgers.length) {
       return {
-        reorg: false,
+        status: 'unknown',
+        reorg: null,
         reason: 'no-history',
         latestLedger: latest
       };
@@ -140,17 +141,17 @@ export class ReorgMonitor {
 
     if (!actual) {
       return {
-        reorg: false,
+        status: 'unknown',
+        reorg: null,
         reason: 'expected-ledger-outside-window',
         latestLedger: latest
       };
     }
 
+    const detected = this.#recovery.detect({ expected, actual });
     return {
-      ...this.#recovery.detect({
-        expected,
-        actual
-      }),
+      ...detected,
+      status: detected.reorg ? 'reorg' : 'verified',
       latestLedger: latest,
       verifiedFrom: start,
       verifiedThrough: latest
