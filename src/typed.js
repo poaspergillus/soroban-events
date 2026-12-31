@@ -1,4 +1,5 @@
 // Typed event definitions: define once, get validation + named fields.
+import { decodeSep41Event } from './decoder.js';
 export function defineEvent(name, fields) {
   return {
     name,
@@ -14,9 +15,20 @@ export function defineEvent(name, fields) {
     }
   };
 }
+function sep41Helper(type) {
+  return {
+    name: type,
+    parse(event) {
+      const decoded = decodeSep41Event(event);
+      if (!decoded || decoded.type !== type) return null;
+      return { ...decoded, ledger: event.ledger, txHash: event.txHash, contractId: event.contractId };
+    }
+  };
+}
 export const sep41 = {
-  transfer: defineEvent('transfer', ['from', 'to', 'asset']),
-  mint: defineEvent('mint', ['to', 'asset']),
-  burn: defineEvent('burn', ['from', 'asset']),
-  approve: defineEvent('approve', ['from', 'spender', 'asset']),
+  transfer: sep41Helper('transfer'),
+  mint: sep41Helper('mint'),
+  burn: sep41Helper('burn'),
+  clawback: sep41Helper('clawback'),
+  approve: sep41Helper('approve'),
 };
