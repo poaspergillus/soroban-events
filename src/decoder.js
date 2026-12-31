@@ -406,3 +406,25 @@ export function decodeSep41Event(event, options = {}) {
   }
 }
 
+
+// SEP-50 v0.2.0 metadata events (draft standard)
+export function decodeSep50Event(event, options = {}) {
+  if (!event || typeof event !== 'object') return null;
+  if (options.contractIds && !options.contractIds.includes(event.contractId)) return null;
+  const decoded = (Array.isArray(event.topics) && Object.prototype.hasOwnProperty.call(event, 'value'))
+    ? event : decodeEvent(event, options);
+  if (!decoded?.topics?.length) return null;
+  const type = asTopicString(decoded.topics[0]);
+  if (type === 'metadata') {
+    return { standard: 'sep50', type, tokenId: decoded.value };
+  }
+  if (type === 'batch_metadata') {
+    const v = decoded.value;
+    const get = (k) => v instanceof Map ? v.get(k) : v?.[k];
+    const fromTokenId = get('from_token_id');
+    const toTokenId = get('to_token_id');
+    if (fromTokenId === undefined || toTokenId === undefined) return null;
+    return { standard: 'sep50', type, fromTokenId, toTokenId };
+  }
+  return null;
+}
