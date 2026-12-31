@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { encodeValue, decodeValue } from './store.js';
-export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch } = {}) {
-  if (!url) throw new TypeError('url required'); const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) throw new TypeError('webhook url must be http/https'); if(['169.254.169.254','metadata.google.internal'].includes(u.hostname)) throw new TypeError('webhook url blocked');
+export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 10000, fetchImpl = fetch, allowPrivate = false } = {}) {
+  if (!url) throw new TypeError('url required'); const u=new URL(url); if(!['http:','https:'].includes(u.protocol)) throw new TypeError('webhook url must be http/https'); const h=u.hostname.toLowerCase(); const priv=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|\[?::1\]?|\[?fe80:)/.test(h)||h==='metadata.google.internal'; if(priv && !allowPrivate) throw new TypeError('webhook url blocked');
   return async (event) => {
     const body = JSON.stringify(encodeValue(event));
     const headers = { 'content-type': 'application/json', 'idempotency-key': String(event.id ?? '') };
@@ -9,7 +9,7 @@ export function createWebhookSink({ url, secret, maxRetries = 3, timeoutMs = 100
     let err;
     for (let a = 0; a <= maxRetries; a++) {
       try {
-        const r = await fetchImpl(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
+        const r = await fetchImpl(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
         if (r.ok) return { ok: true, status: r.status, attempts: a + 1 };
         if (r.status < 500 && r.status !== 429) { const e=new Error(`webhook ${r.status}`); e.nonRetryable=true; throw e; }
         err = new Error(`webhook ${r.status}`);
