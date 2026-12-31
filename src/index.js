@@ -110,7 +110,7 @@ export const LedgerDivergenceMonitor = _RM;
 export const LedgerDivergenceMonitorError = _RME;
 export const LedgerDivergenceRecovery = _RR;
 export const LedgerDivergenceError = _RE;
-export { defineEvent, sep41 } from './typed.js';
+export { defineEvent, sep41, defineContractEvents } from './typed.js';
 export { normalizeAssetEvent } from './normalize.js';
 export { smartResume, registerPlugin, getPlugin, listPlugins } from './smart.js';
 export { createWebhookSink, shardFilters, RedisCheckpointStore, MongoEventStore, prometheusMetrics, dedupeEvents, groupByContract, summarize } from './extras.js';
