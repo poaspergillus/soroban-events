@@ -18,3 +18,8 @@ requests fail over to the next endpoint.
 
 ## Custom store
 Implement put/get/has/delete/count/clear/list; see `examples/custom-store.mjs`.
+
+## Live testnet smoke
+`node scripts/live-verify.mjs` checks testnet RPC health, doctor lag/gap,
+and samples recent events. Exit 0 = healthy. Runs every 6 hours in CI
+(live-verify workflow) and on demand via workflow_dispatch.
