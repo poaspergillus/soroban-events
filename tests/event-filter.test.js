@@ -178,3 +178,49 @@ test('null events do not match', () => {
     false
   );
 });
+
+test('filters bigint and nested bigint topics without throwing', () => {
+  const withBigInt = [
+    {
+      id: 'b1',
+      ledger: 200,
+      contractId: 'C1',
+      type: 'transfer',
+      txHash: 'tx-big-1',
+      topics: [123n]
+    },
+    {
+      id: 'b2',
+      ledger: 201,
+      contractId: 'C1',
+      type: 'transfer',
+      txHash: 'tx-big-2',
+      topics: [{ amount: 456n }]
+    },
+    {
+      id: 'b3',
+      ledger: 202,
+      contractId: 'C1',
+      type: 'transfer',
+      txHash: 'tx-big-3',
+      topics: ['other']
+    }
+  ];
+
+  assert.deepEqual(
+    filterEvents(withBigInt, { topic: 123n }).map((event) => event.id),
+    ['b1']
+  );
+  assert.deepEqual(
+    filterEvents(withBigInt, { topic: '123' }).map((event) => event.id),
+    ['b1']
+  );
+  assert.deepEqual(
+    filterEvents(withBigInt, { topic: { amount: 456n } }).map((event) => event.id),
+    ['b2']
+  );
+  assert.deepEqual(
+    filterEvents(withBigInt, { topic: 'other' }).map((event) => event.id),
+    ['b3']
+  );
+});

@@ -146,7 +146,8 @@ function normalizeTopic(value) {
   if (
     typeof value === 'string' ||
     typeof value === 'number' ||
-    typeof value === 'boolean'
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
   ) {
     return String(value);
   }
@@ -155,7 +156,9 @@ function normalizeTopic(value) {
     return Buffer.from(value).toString('hex');
   }
 
-  return JSON.stringify(value);
+  return JSON.stringify(value, (_key, item) =>
+    typeof item === 'bigint' ? item.toString() : item
+  );
 }
 
 export function filterEvents(events, options = {}) {
